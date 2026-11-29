@@ -38,10 +38,14 @@ const renderNotesList = (loader: (before: string | null) => NotesPage) => {
     {
       path: '/notes',
       Component: () => {
-        return <NotesList {...useLoaderData<NotesPage>()} />;
+        return <NotesList {...useLoaderData<{ page: Promise<NotesPage> }>()} />;
       },
       loader: ({ request }) => {
-        return loader(new URL(request.url).searchParams.get('before'));
+        return {
+          page: Promise.resolve(
+            loader(new URL(request.url).searchParams.get('before'))
+          ),
+        };
       },
     },
   ]);

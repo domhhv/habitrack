@@ -1,7 +1,5 @@
 import type { CalendarDateTime } from '@internationalized/date';
 
-import { differenceInDays } from './date';
-
 export type CalendarRange = [CalendarDateTime, CalendarDateTime];
 
 type CacheEntry<T> = {
@@ -27,18 +25,6 @@ const isSameRange = (
 
 const getRangeKey = ([rangeStart, rangeEnd]: CalendarRange) => {
   return `${rangeStart.toString()}_${rangeEnd.toString()}`;
-};
-
-export const getSiblingPrefetchRanges = ([
-  rangeStart,
-  rangeEnd,
-]: CalendarRange): [CalendarRange, CalendarRange] => {
-  const rangeDays = Math.max(1, differenceInDays(rangeStart, rangeEnd) + 1);
-
-  return [
-    [rangeStart.subtract({ days: rangeDays }), rangeEnd],
-    [rangeStart, rangeEnd.add({ days: rangeDays })],
-  ];
 };
 
 export const createCalendarRangeCache = <T>() => {

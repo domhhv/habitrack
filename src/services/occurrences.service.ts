@@ -7,55 +7,32 @@ import type {
   Streak,
   MetricValue,
   RawOccurrence,
+  OccurrenceDetails,
   TypedSupabaseClient,
+  OccurrenceDetailsById,
 } from '@models';
 import { StorageBuckets } from '@models';
-import { parseHabitMetric, parseMetricValueHolder } from '@utils';
+import { parseMetricValueHolder } from '@utils';
 
 import { deleteFile } from './storage.service';
 
 const OCCURRENCE_SELECT = `
   *,
-  habit:habits(name, icon_path, trait:traits(id, name, color),
-  metric_definitions:habit_metrics(id, name, type, config, sort_order, is_required, created_at, updated_at)),
+  habit:habits(name, icon_path, trait:traits(id, name, color))
+`;
+
+const OCCURRENCE_DETAILS_SELECT = `
+  id,
   metric_values:occurrence_metric_values(id, value, created_at, updated_at, habit_metric_id),
   stock_usages:occurrence_stock_usages(id, habit_stock_id, quantity, created_at, updated_at)
 `;
 
-type RawOccurrenceRow = Omit<RawOccurrence, 'habit' | 'metricValues'> & {
-  habit: Omit<RawOccurrence['habit'], 'metricDefinitions'> & {
-    metricDefinitions: (Omit<
-      RawOccurrence['habit']['metricDefinitions'][number],
-      'config'
-    > & {
-      config: unknown;
+type RawOccurrenceDetailsRow = Pick<RawOccurrence, 'id'> &
+  Omit<OccurrenceDetails, 'metricValues'> & {
+    metricValues: (Omit<OccurrenceDetails['metricValues'][number], 'value'> & {
+      value: unknown;
     })[];
   };
-  metricValues: (Omit<RawOccurrence['metricValues'][number], 'value'> & {
-    value: unknown;
-  })[];
-};
-
-/**
- * DB-read boundary for occurrences. Camel-cased rows carry each metric value's `value` and the
- * habit's metric-definition `config` as `Json`; the metric-shape predicates validate and narrow
- * them cast-free (throwing on malformed data; defended at write-time by the database's
- * `habit_metrics_config_shape_check` constraint and the `validate_metric_value` trigger).
- */
-const toRawOccurrence = ({
-  habit,
-  metricValues,
-  ...occurrence
-}: RawOccurrenceRow): RawOccurrence => {
-  return {
-    ...occurrence,
-    metricValues: metricValues.map(parseMetricValueHolder),
-    habit: {
-      ...habit,
-      metricDefinitions: habit.metricDefinitions.map(parseHabitMetric),
-    },
-  };
-};
 
 export const listOccurrences = async (
   supabase: TypedSupabaseClient,
@@ -72,16 +49,47 @@ export const listOccurrences = async (
     throw new Error(error.message);
   }
 
-  return camelcaseKeys(data, { deep: true }).map(toRawOccurrence);
+  return camelcaseKeys(data, { deep: true });
+};
+
+/**
+ * The metric values and stock usages of the occurrences in a range, keyed by occurrence id. Each
+ * metric value is validated and narrowed by `parseMetricValueHolder`, which throws on malformed
+ * data (defended at write-time by the `validate_metric_value` trigger).
+ */
+export const listOccurrenceDetails = async (
+  supabase: TypedSupabaseClient,
+  [rangeStart, rangeEnd]: [ZonedDateTime, ZonedDateTime]
+): Promise<OccurrenceDetailsById> => {
+  const { data, error } = await supabase
+    .from('occurrences')
+    .select(OCCURRENCE_DETAILS_SELECT)
+    .gt('occurred_at', rangeStart.toAbsoluteString())
+    .lt('occurred_at', rangeEnd.toAbsoluteString());
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const rows: RawOccurrenceDetailsRow[] = camelcaseKeys(data, { deep: true });
+
+  return Object.fromEntries(
+    rows.map(({ id, metricValues, stockUsages }) => {
+      return [
+        id,
+        { metricValues: metricValues.map(parseMetricValueHolder), stockUsages },
+      ];
+    })
+  );
 };
 
 export const getOccurrence = async (
   supabase: TypedSupabaseClient,
   id: RawOccurrence['id']
-): Promise<RawOccurrence | null> => {
+): Promise<Pick<RawOccurrence, 'id' | 'photoPaths'> | null> => {
   const { data, error } = await supabase
     .from('occurrences')
-    .select(OCCURRENCE_SELECT)
+    .select('id, photo_paths')
     .eq('id', id)
     .maybeSingle();
 
@@ -89,7 +97,7 @@ export const getOccurrence = async (
     throw new Error(error.message);
   }
 
-  return data && toRawOccurrence(camelcaseKeys(data, { deep: true }));
+  return data && camelcaseKeys(data);
 };
 
 export const removeOccurrencePhotoPath = async (
@@ -130,13 +138,18 @@ export const destroyOccurrence = async (
   }
 };
 
+/**
+ * When the habit's latest past entry happened and its metric values, which prefill a new entry.
+ */
 export const getLatestHabitOccurrence = async (
   supabase: TypedSupabaseClient,
   habitId: Habit['id']
 ) => {
   const { data, error } = await supabase
     .from('occurrences')
-    .select(OCCURRENCE_SELECT)
+    .select(
+      'occurred_at, metric_values:occurrence_metric_values(habit_metric_id, value)'
+    )
     .eq('habit_id', habitId)
     .lt('occurred_at', new Date().toISOString())
     .limit(1)
@@ -150,7 +163,12 @@ export const getLatestHabitOccurrence = async (
     return null;
   }
 
-  return toRawOccurrence(camelcaseKeys(data[0], { deep: true }));
+  const { metricValues, occurredAt } = camelcaseKeys(data[0], { deep: true });
+
+  return {
+    metricValues: metricValues.map(parseMetricValueHolder),
+    occurredAt,
+  };
 };
 
 // TODO: Remove unused Supabase RPC and this function

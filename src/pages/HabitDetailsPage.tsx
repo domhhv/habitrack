@@ -1,8 +1,9 @@
 import { Alert } from '@heroui/react';
 import React from 'react';
-import { data, href, isRouteErrorResponse } from 'react-router';
+import { data, href } from 'react-router';
 
-import { CustomButton, HabitDetails } from '@components';
+import { CustomButton, HabitDetails, ContentSkeleton } from '@components';
+import { useHabits } from '@hooks';
 import {
   type Habit,
   StorageBuckets,
@@ -27,12 +28,16 @@ import {
   clearCalendarData,
 } from '@services';
 import {
+  noop,
   runAction,
+  streamData,
   getFormJson,
   getFormText,
   userContext,
   getErrorMessage,
   supabaseContext,
+  waitForShownData,
+  useShownLoaderKey,
   assertValidFields,
   getHabitFieldErrors,
   buildHabitMetricDefinition,
@@ -254,20 +259,37 @@ const saveStockForm = async (
   });
 };
 
-export const loader = async ({
-  context,
-  params,
-  request,
-}: Route.LoaderArgs) => {
-  const habit = await getHabit(
+/**
+ * The habit is a promise, so a document request isn't held up by it.
+ */
+export const loader = ({ context, params, request }: Route.LoaderArgs) => {
+  const habit = getHabit(
     context.get(supabaseContext),
     params.habitId,
     request.signal
   );
 
-  if (!habit) {
-    throw data('Habit not found', { status: 404 });
-  }
+  habit.catch(noop);
+
+  return { habit };
+};
+
+/**
+ * Starts the server load without waiting for it, so the page opens at once and the habit streams
+ * into it. A reload of the habit on screen, after a save, waits for it, so the saved values stay
+ * shown until the habit arrives.
+ */
+export const clientLoader = async ({
+  params,
+  serverLoader,
+}: Route.ClientLoaderArgs) => {
+  const habit = streamData(
+    serverLoader().then((data) => {
+      return data.habit;
+    })
+  );
+
+  await waitForShownData('habit-details', params.habitId, habit);
 
   return { habit };
 };
@@ -373,19 +395,15 @@ export const clientAction = async ({
 };
 
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
-  const isNotFound = isRouteErrorResponse(error) && error.status === 404;
-
   return (
     <div className="mx-auto flex h-full w-3xl max-w-11/12 flex-1 items-center justify-center">
       <Alert status="danger">
         <Alert.Indicator />
         <Alert.Content>
           <Alert.Title className="font-bold">
-            {isNotFound ? 'Habit not found' : "Couldn't load this habit"}
+            Couldn&apos;t load this habit
           </Alert.Title>
-          {!isNotFound && (
-            <Alert.Description>{getErrorMessage(error)}</Alert.Description>
-          )}
+          <Alert.Description>{getErrorMessage(error)}</Alert.Description>
         </Alert.Content>
         <CustomButton variant="danger-soft" href={href('/habits')}>
           My habits
@@ -395,11 +413,49 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
   );
 };
 
-const HabitDetailsPage = ({ loaderData: { habit } }: Route.ComponentProps) => {
+const HabitNotFound = () => {
+  return (
+    <div className="mx-auto flex h-full w-3xl max-w-11/12 flex-1 items-center justify-center">
+      <Alert status="danger">
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Title className="font-bold">Habit not found</Alert.Title>
+        </Alert.Content>
+        <CustomButton variant="danger-soft" href={href('/habits')}>
+          My habits
+        </CustomButton>
+      </Alert>
+    </div>
+  );
+};
+
+const LoadedHabitDetails = ({ habit }: { habit: Promise<Habit | null> }) => {
+  const loadedHabit = React.use(habit);
+
+  if (!loadedHabit) {
+    return <HabitNotFound />;
+  }
+
+  return <HabitDetails habit={loadedHabit} key={loadedHabit.id} />;
+};
+
+const HabitDetailsPage = ({
+  loaderData: { habit },
+  params: { habitId },
+}: Route.ComponentProps) => {
+  const listedHabit = useHabits()[habitId];
+
+  useShownLoaderKey('habit-details', habitId);
+
   return (
     <div className="mx-auto w-7xl max-w-full px-8 pb-2 lg:px-16">
-      <title>{habit.name}</title>
-      <HabitDetails habit={habit} key={habit.id} />
+      <title>{listedHabit?.name ?? 'Habit | Habitrack'}</title>
+      <React.Suspense
+        key={habitId}
+        fallback={<ContentSkeleton label="Loading habit" />}
+      >
+        <LoadedHabitDetails habit={habit} />
+      </React.Suspense>
     </div>
   );
 };

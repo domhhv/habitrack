@@ -127,14 +127,14 @@ type Habit = BaseHabit & {
 In [`src/models/occurrence.model.ts`](../src/models/occurrence.model.ts):
 
 ```typescript
-type RawOccurrence = BaseOccurrence & {
+type OccurrenceDetails = {
   // OccurrenceMetricValue.value is MetricValue (not Json).
   metricValues: Omit<OccurrenceMetricValue, 'userId' | 'occurrenceId'>[];
   // ...
 };
 ```
 
-Both are eagerly loaded via nested Supabase selects in the habits and occurrences services.
+Metric definitions are loaded with each habit. An occurrence's metric values are not part of `Occurrence`: they are `OccurrenceDetails`, loaded separately for the calendar range (see [Data Loading and Mutations](#data-loading-and-mutations)).
 
 ## Service Layer
 
@@ -161,7 +161,7 @@ Defined in [`08_habit_metrics.sql`](../supabase/schemas/08_habit_metrics.sql) an
 ### Eager loading in related services
 
 - [`src/services/habits.service.ts`](../src/services/habits.service.ts): `HABIT_SELECT` includes `metric_definitions:habit_metrics(id, name, type, config, sort_order, is_required, ...)`
-- [`src/services/occurrences.service.ts`](../src/services/occurrences.service.ts): Occurrence queries include `metric_values:occurrence_metric_values(id, value, habit_metric_id, ...)`
+- [`src/services/occurrences.service.ts`](../src/services/occurrences.service.ts): `listOccurrenceDetails` selects `metric_values:occurrence_metric_values(id, value, habit_metric_id, ...)` for a range, keyed by occurrence id, and `getLatestHabitOccurrence` selects the latest entry's values to prefill a new one. The calendar's `listOccurrences` selects no metrics.
 
 Services validate the JSON `config`/`value` of camelcased rows at the read boundary via the `parse*` helpers from [`metric-value.ts`](../src/utils/metric-value.ts) (see [Type-safe access](#type-safe-access)), which throw on a shape that doesn't match the metric `type`.
 
@@ -187,7 +187,9 @@ Metric definitions and values are server data, so React Router routes load and c
 **Reads**
 
 - Habit metric definitions come with each habit: `habits[habitId].metricDefinitions` from the app layout `clientLoader` (read with `useHabits()`), and the habit details `clientLoader`.
-- Occurrences carry `occurrence.habit.metricDefinitions` and `occurrence.metricValues`, loaded by the calendar layout `clientLoader` (read with `useCalendarData()`).
+- Occurrence metric values are loaded in the browser after the calendar's occurrences: the calendar layout `clientLoader` returns `occurrenceDetails`, an un-awaited promise from `loadCalendarOccurrenceDetails` (a range cache, cleared with the occurrences cache) that resolves to `null` on failure. The server `loader` never loads them.
+- `useOccurrenceDetails()` reads them with `React.use()`, so its callers render inside a `<Suspense>` boundary with a spinner: the period summary list (`CalendarPeriodSummaryList`), and the day list and edit form in `OccurrenceDrawer`. It leaves out the values whose `remove-metric-value` is still in flight (`applyPendingDetailWrites`). Definitions come from `habits[occurrence.habitId].metricDefinitions`.
+- When the details fail to load, the summary shows a short message, and the edit form is replaced by one, so a save can't drop values it never received.
 
 **Mutations**
 
@@ -288,7 +290,7 @@ Same flow but existing values are pre-loaded into form state. The upsert strateg
 
 File: [`src/utils/build-metric-totals.ts`](../src/utils/build-metric-totals.ts)
 
-Calculates summed totals for `number` and `duration` metrics across occurrences in a period. Used by `CalendarPeriodSummary` to display aggregated stats.
+Calculates summed totals for `number` and `duration` metrics across occurrences in a period, from the summary, the occurrence details and the habits' metric definitions. Used by `CalendarPeriodSummaryList` to display aggregated stats.
 
 - Only sums `number` (via `numericValue`) and `duration` (via `durationMs`) types
 - Formats output with units and duration format strings

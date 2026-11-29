@@ -16,19 +16,27 @@ export type HabitStats = CamelCasedPropertiesDeep<
 
 type BaseOccurrence = CamelCasedPropertiesDeep<Tables<'occurrences'>>;
 
-type OccurrenceHabit = Pick<
-  Habit,
-  'name' | 'iconPath' | 'metricDefinitions'
-> & {
+type OccurrenceHabit = Pick<Habit, 'name' | 'iconPath'> & {
   trait: Pick<Trait, 'id' | 'name' | 'color'> | null;
 };
 
 export type RawOccurrence = BaseOccurrence & {
   habit: OccurrenceHabit;
-} & {
+};
+
+/**
+ * The metric values and stock usages of an occurrence. The calendar loads them in the browser
+ * after the occurrences, since only the period summary, the day list and the edit form show them.
+ */
+export type OccurrenceDetails = {
   metricValues: Omit<OccurrenceMetricValue, 'userId' | 'occurrenceId'>[];
   stockUsages: Omit<OccurrenceStockUsage, 'userId' | 'occurrenceId'>[];
 };
+
+export type OccurrenceDetailsById = Record<
+  RawOccurrence['id'],
+  OccurrenceDetails
+>;
 
 export type Occurrence = Omit<
   RawOccurrence,
@@ -39,6 +47,8 @@ export type Occurrence = Omit<
   occurredAt: ZonedDateTime;
   updatedAt: ZonedDateTime | null;
 };
+
+export type OccurrenceWithDetails = Occurrence & OccurrenceDetails;
 
 export type OccurrenceSummaryItem = {
   costByCurrency: Record<string, number>;

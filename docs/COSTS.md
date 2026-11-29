@@ -51,7 +51,7 @@ avg_cost_per_occurrence = stock.cost / stock.usageCount
 
 - **Not stored** in the occurrence — calculated dynamically when rendering
 - Only calculated when `stock.isDepleted === true` (before depletion, per-occurrence cost is unknown)
-- Displayed in `OccurrenceListItem` and `CalendarPeriodSummary`
+- Displayed in `OccurrenceListItem` and `CalendarPeriodSummaryList`
 
 ### When no cost is available
 
@@ -114,7 +114,7 @@ Two cost sections:
 
 ### Period summary display
 
-File: [`src/components/calendar/CalendarPeriodSummary.tsx`](../src/components/calendar/CalendarPeriodSummary.tsx)
+File: [`src/components/calendar/CalendarPeriodSummaryList.tsx`](../src/components/calendar/CalendarPeriodSummaryList.tsx), inside a `<Suspense>` boundary in `CalendarPeriodSummary`, since the stock usages load after the calendar
 
 Two cost sections per habit:
 
@@ -173,7 +173,7 @@ OccurrenceListItem renders:
 ### Viewing period cost summary
 
 ```
-CalendarPeriodSummary receives occurrenceSummary:
+CalendarPeriodSummaryList receives occurrenceSummary and reads the stock usages with useOccurrenceDetails():
   1. Direct costs: iterate costByCurrency → display per currency
   2. Stock costs: for each habit's depleted semi-quantifiable stocks (total_items === null) with usages in period:
      → avgCost = stock.cost / stock.usageCount

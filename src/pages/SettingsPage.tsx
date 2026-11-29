@@ -7,13 +7,14 @@ import {
   Label,
   Select,
   ListBox,
+  Spinner,
   TextField,
   FieldError,
 } from '@heroui/react';
 import { PlugsIcon, ShieldIcon, UserCircleIcon } from '@phosphor-icons/react';
 import type { UserAttributes } from '@supabase/supabase-js';
 import React from 'react';
-import { data, href } from 'react-router';
+import { data, href, type RouterContextProvider } from 'react-router';
 
 import {
   ActionForm,
@@ -46,12 +47,15 @@ import {
 } from '@services';
 import { useConfirmationActions } from '@stores';
 import {
+  streamData,
   getFormText,
   userContext,
   failValidation,
   getErrorMessage,
   supabaseContext,
+  waitForShownData,
   type SessionUser,
+  useShownLoaderKey,
   assertValidFields,
   redirectWithToasts,
   FieldValidationError,
@@ -219,19 +223,47 @@ const runIntent = async (
   }
 };
 
-export const loader = async ({ context }: Route.LoaderArgs) => {
+const loadConnectedIdentities = async (
+  context: Readonly<RouterContextProvider>
+) => {
   if (!context.get(userContext)) {
-    return { identities: [], identitiesError: null };
+    return { identities: [], loadError: null };
   }
 
   try {
     return {
       identities: await getUserIdentities(context.get(supabaseContext)),
-      identitiesError: null,
+      loadError: null,
     };
   } catch (error) {
-    return { identities: [], identitiesError: getErrorMessage(error) };
+    return { identities: [], loadError: getErrorMessage(error) };
   }
+};
+
+/**
+ * The connected identities are a promise that never rejects, so the page renders without them.
+ */
+export const loader = ({ context }: Route.LoaderArgs) => {
+  return { connectedIdentities: loadConnectedIdentities(context) };
+};
+
+/**
+ * Starts the server load without waiting for it, so the page opens at once and the connected
+ * identities stream into their tab. A reload after a save waits for them, so an unlinked account
+ * doesn't show up again while the new list loads.
+ */
+export const clientLoader = async ({
+  serverLoader,
+}: Route.ClientLoaderArgs) => {
+  const connectedIdentities = streamData(
+    serverLoader().then((data) => {
+      return data.connectedIdentities;
+    })
+  );
+
+  await waitForShownData('settings', 'settings', connectedIdentities);
+
+  return { connectedIdentities };
 };
 
 export const action = async ({ context, request }: Route.ActionArgs) => {
@@ -285,9 +317,10 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
 };
 
 const SettingsPage = ({
-  loaderData: { identities, identitiesError },
+  loaderData: { connectedIdentities },
 }: Route.ComponentProps) => {
   useAuthSearchParams();
+  useShownLoaderKey('settings', 'settings');
 
   const user = useUser();
   const profile = useProfile();
@@ -572,10 +605,17 @@ const SettingsPage = ({
             </div>
           </Tabs.Panel>
           <Tabs.Panel id="connected-accounts" className="w-full py-0 pl-6">
-            <ConnectedAccounts
-              identities={identities}
-              loadError={identitiesError}
-            />
+            <React.Suspense
+              fallback={
+                <Spinner
+                  size="sm"
+                  className="mx-auto my-6 flex"
+                  aria-label="Loading connected accounts"
+                />
+              }
+            >
+              <ConnectedAccounts connectedIdentities={connectedIdentities} />
+            </React.Suspense>
           </Tabs.Panel>
         </Tabs>
       </div>

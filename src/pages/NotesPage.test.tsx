@@ -34,6 +34,7 @@ describe('NotesPage loader', () => {
 
     await expect(
       loader(makeRouteArgs<Route.LoaderArgs>('http://localhost/notes', user))
+        .page
     ).resolves.toEqual({
       nextCursor: `${cursor.createdAt}~${cursor.id}`,
       notes: [],
@@ -57,7 +58,7 @@ describe('NotesPage loader', () => {
           })}`,
           user
         )
-      )
+      ).page
     ).resolves.toEqual({ nextCursor: null, notes: [] });
     expect(listNotesPage).toHaveBeenCalledWith(
       testSupabaseClient,
@@ -73,7 +74,7 @@ describe('NotesPage loader', () => {
         'http://localhost/notes?before=garbage',
         user
       )
-    );
+    ).page;
 
     expect(listNotesPage).toHaveBeenCalledWith(
       testSupabaseClient,
@@ -83,7 +84,7 @@ describe('NotesPage loader', () => {
 
   it('skips the query for signed-out visitors', async () => {
     await expect(
-      loader(makeRouteArgs<Route.LoaderArgs>('http://localhost/notes'))
+      loader(makeRouteArgs<Route.LoaderArgs>('http://localhost/notes')).page
     ).resolves.toEqual({ nextCursor: null, notes: [] });
     expect(listNotesPage).not.toHaveBeenCalled();
   });

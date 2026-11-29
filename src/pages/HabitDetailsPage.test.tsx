@@ -1,3 +1,4 @@
+import { renderHook } from '@testing-library/react';
 import { it, vi, expect, describe, beforeEach } from 'vitest';
 
 import {
@@ -14,10 +15,10 @@ import {
   clearCalendarData,
 } from '@services';
 import { makeRouteArgs, testSupabaseClient } from '@tests';
-import type { SessionUser } from '@utils';
+import { type SessionUser, useShownLoaderKey } from '@utils';
 
 import type { Route } from './+types/HabitDetailsPage';
-import { loader, action, clientAction } from './HabitDetailsPage';
+import { loader, action, clientAction, clientLoader } from './HabitDetailsPage';
 
 vi.mock('@services', async (importOriginal) => {
   return {
@@ -62,18 +63,18 @@ describe('HabitDetailsPage loader', () => {
     vi.clearAllMocks();
   });
 
-  it('returns the habit', async () => {
+  it('streams the habit', async () => {
     const habit = { id: 'habit-1', name: 'Running' };
     vi.mocked(getHabit).mockResolvedValue(
       habit as Awaited<ReturnType<typeof getHabit>>
     );
 
-    await expect(
-      loader({
-        ...makeRouteArgs<Route.LoaderArgs>(HABIT_URL, user),
-        params: { habitId: 'habit-1' },
-      })
-    ).resolves.toEqual({ habit });
+    const data = loader({
+      ...makeRouteArgs<Route.LoaderArgs>(HABIT_URL, user),
+      params: { habitId: 'habit-1' },
+    });
+
+    await expect(data.habit).resolves.toEqual(habit);
     expect(getHabit).toHaveBeenCalledWith(
       testSupabaseClient,
       'habit-1',
@@ -81,15 +82,61 @@ describe('HabitDetailsPage loader', () => {
     );
   });
 
-  it('throws a 404 for an unknown habit', async () => {
+  it('streams null for an unknown habit', async () => {
     vi.mocked(getHabit).mockResolvedValue(null);
 
-    await expect(
-      loader({
-        ...makeRouteArgs<Route.LoaderArgs>(HABIT_URL, user),
-        params: { habitId: 'missing' },
+    const data = loader({
+      ...makeRouteArgs<Route.LoaderArgs>(HABIT_URL, user),
+      params: { habitId: 'missing' },
+    });
+
+    await expect(data.habit).resolves.toBeNull();
+  });
+});
+
+describe('HabitDetailsPage clientLoader', () => {
+  it('returns at once and streams the habit from the server loader', async () => {
+    const habit = { id: 'habit-1', name: 'Running' };
+    const serverLoader = vi.fn().mockResolvedValue({
+      habit: Promise.resolve(habit),
+    });
+
+    const data = await clientLoader({
+      params: { habitId: 'habit-1' },
+      serverLoader,
+    } as unknown as Route.ClientLoaderArgs);
+
+    expect(serverLoader).toHaveBeenCalledOnce();
+    await expect(data.habit).resolves.toEqual(habit);
+  });
+
+  it('waits for the habit on screen when it reloads after a save', async () => {
+    let resolveHabit = (_data: unknown) => {};
+
+    const serverLoader = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        resolveHabit = resolve;
       })
-    ).rejects.toMatchObject({ init: { status: 404 } });
+    );
+    const shownHabit = renderHook(() => {
+      useShownLoaderKey('habit-details', 'habit-1');
+    });
+    let hasReturned = false;
+    const reload = clientLoader({
+      params: { habitId: 'habit-1' },
+      serverLoader,
+    } as unknown as Route.ClientLoaderArgs).then(() => {
+      hasReturned = true;
+    });
+
+    await Promise.resolve();
+    expect(hasReturned).toBe(false);
+
+    resolveHabit({ habit: Promise.resolve({ id: 'habit-1' }) });
+    await reload;
+    expect(hasReturned).toBe(true);
+
+    shownHabit.unmount();
   });
 });
 

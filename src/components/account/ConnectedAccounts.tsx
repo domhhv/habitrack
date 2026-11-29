@@ -10,14 +10,14 @@ import { linkGoogleIdentity } from '@services';
 import { getErrorMessage, getSupabaseBrowserClient } from '@utils';
 
 type ConnectedAccountsProps = {
-  identities: UserIdentity[];
-  loadError: string | null;
+  connectedIdentities: Promise<{
+    identities: UserIdentity[];
+    loadError: string | null;
+  }>;
 };
 
-const ConnectedAccounts = ({
-  identities,
-  loadError,
-}: ConnectedAccountsProps) => {
+const ConnectedAccounts = ({ connectedIdentities }: ConnectedAccountsProps) => {
+  const { identities, loadError } = React.use(connectedIdentities);
   const fetcher = useActionFetcher();
   const [isLinking, setIsLinking] = React.useState(false);
   const isProcessing = fetcher.state !== 'idle' || isLinking;

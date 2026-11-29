@@ -1,13 +1,17 @@
 import React from 'react';
 import { useFetchers, useNavigation } from 'react-router';
 
+import { useIsStreamingData } from '@utils';
+
 const PROGRESS_BAR_DELAY_MS = 150;
 
 const GlobalProgressBar = () => {
   const navigation = useNavigation();
   const fetchers = useFetchers();
+  const isStreamingData = useIsStreamingData();
   const isBusy =
     navigation.state !== 'idle' ||
+    isStreamingData ||
     fetchers.some((fetcher) => {
       return fetcher.state !== 'idle';
     });

@@ -128,11 +128,13 @@ type Habit = BaseHabit & {
 In [`src/models/occurrence.model.ts`](../src/models/occurrence.model.ts):
 
 ```typescript
-type RawOccurrence = BaseOccurrence & {
+type OccurrenceDetails = {
   stockUsages: Omit<OccurrenceStockUsage, 'userId' | 'occurrenceId'>[];
   // ...
 };
 ```
+
+Stock usages aren't part of the calendar's `Occurrence`. They load in the browser after it, with the metric values, through `listOccurrenceDetails` and `useOccurrenceDetails()` (see [METRICS.md](METRICS.md#data-loading-and-mutations)).
 
 ## Service Layer
 

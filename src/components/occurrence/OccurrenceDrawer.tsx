@@ -1,4 +1,4 @@
-import { Drawer, Tooltip } from '@heroui/react';
+import { Drawer, Spinner, Tooltip } from '@heroui/react';
 import type { ZonedDateTime } from '@internationalized/date';
 import {
   now,
@@ -20,6 +20,7 @@ import {
   useScreenWidth,
   useCalendarData,
   useActionFetcher,
+  useCalendarRangeKey,
   useOccurrenceToEdit,
 } from '@hooks';
 import type { Occurrence, OccurrenceSubmission } from '@models';
@@ -37,6 +38,7 @@ import OccurrenceUpdateFormContainer from './OccurrenceUpdateFormContainer';
 const OccurrenceDrawer = () => {
   const timeZone = getLocalTimeZone();
   const { occurrencesByDate: occurrences } = useCalendarData();
+  const rangeKey = useCalendarRangeKey();
   const deleteFetcher = useActionFetcher();
   useActionFetcher(undefined, { key: OCCURRENCE_SAVE_FETCHER_KEY });
   const { askConfirmation } = useConfirmationActions();
@@ -270,27 +272,38 @@ const OccurrenceDrawer = () => {
               )}
             </Drawer.Header>
             <Drawer.Body className="overflow-x-visible pb-8">
-              {occurrencesData && (
-                <OccurrenceList
-                  onRemove={dispatchOccurrenceRemoval}
-                  hasChips={!!occurrencesData.dayOccurrences}
-                  occurrencesWithTime={occurrencesData.occurrencesWithTime}
-                  occurrencesWithoutTime={
-                    occurrencesData.occurrencesWithoutTime
-                  }
-                  hasOccurrencesWithTime={
-                    occurrencesData.hasOccurrencesWithTime
-                  }
-                  hasOccurrencesWithoutTime={
-                    occurrencesData.hasOccurrencesWithoutTime
-                  }
-                  hasOccurrencesWithAndWithoutTime={
-                    occurrencesData.hasOccurrencesWithAndWithoutTime
-                  }
-                />
-              )}
+              <React.Suspense
+                key={rangeKey}
+                fallback={
+                  <Spinner
+                    size="sm"
+                    className="mx-auto my-6 flex"
+                    aria-label="Loading entry details"
+                  />
+                }
+              >
+                {occurrencesData && (
+                  <OccurrenceList
+                    onRemove={dispatchOccurrenceRemoval}
+                    hasChips={!!occurrencesData.dayOccurrences}
+                    occurrencesWithTime={occurrencesData.occurrencesWithTime}
+                    occurrencesWithoutTime={
+                      occurrencesData.occurrencesWithoutTime
+                    }
+                    hasOccurrencesWithTime={
+                      occurrencesData.hasOccurrencesWithTime
+                    }
+                    hasOccurrencesWithoutTime={
+                      occurrencesData.hasOccurrencesWithoutTime
+                    }
+                    hasOccurrencesWithAndWithoutTime={
+                      occurrencesData.hasOccurrencesWithAndWithoutTime
+                    }
+                  />
+                )}
+                {occurrenceIdToEdit && <OccurrenceUpdateFormContainer />}
+              </React.Suspense>
               {dayToLog && <OccurrenceCreateFormContainer />}
-              {occurrenceIdToEdit && <OccurrenceUpdateFormContainer />}
             </Drawer.Body>
           </Drawer.Dialog>
         </Drawer.Content>

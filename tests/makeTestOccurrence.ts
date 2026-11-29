@@ -10,10 +10,8 @@ const makeTestOccurrence = (override: Partial<Occurrence> = {}): Occurrence => {
     habitId: crypto.randomUUID(),
     hasSpecificTime: true,
     id: crypto.randomUUID(),
-    metricValues: [],
     occurredAt: now('Europe/Madrid'),
     photoPaths: [],
-    stockUsages: [],
     timeZone: 'Europe/Madrid',
     updatedAt: null,
     userId: crypto.randomUUID(),
@@ -21,7 +19,6 @@ const makeTestOccurrence = (override: Partial<Occurrence> = {}): Occurrence => {
       iconPath: 'default.png',
       name: 'Test Habit Name',
       ...(override.habit || {}),
-      metricDefinitions: [],
       trait: {
         color: '#000000',
         id: override.habit?.trait?.id || crypto.randomUUID(),

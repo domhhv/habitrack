@@ -1,15 +1,17 @@
 import { CalendarDateTime } from '@internationalized/date';
+import { renderHook } from '@testing-library/react';
 import { it, vi, expect, describe, afterEach, beforeEach } from 'vitest';
 
 import type { Profile } from '@models';
 import {
   loadCalendarData,
+  type CalendarData,
   primeCalendarData,
   loadCalendarEntries,
   rememberCalendarFirstDayOfWeek,
 } from '@services';
 import { makeRouteArgs, testSupabaseClient } from '@tests';
-import { profileContext, type SessionUser } from '@utils';
+import { profileContext, type SessionUser, useShownLoaderKey } from '@utils';
 
 import type { Route } from './+types/CalendarLayout';
 import { loader, clientLoader, shouldRevalidate } from './CalendarLayout';
@@ -185,11 +187,66 @@ describe('CalendarLayout clientLoader', () => {
 
     expect(primeCalendarData).not.toHaveBeenCalled();
     expect(loadCalendarData).not.toHaveBeenCalled();
-    expect(data).toMatchObject({
+    await expect(data.calendarData).resolves.toMatchObject({
       dayNotes: [],
       occurrences: [],
       occurrencesByDate: { '2026-10-22': {} },
     });
+  });
+
+  it('opens a new range without waiting for its entries', async () => {
+    rememberCalendarFirstDayOfWeek(user.id, 'mon');
+    vi.mocked(loadCalendarData).mockReturnValue(new Promise(() => {}));
+
+    const data = await clientLoader(
+      clientArgs('/calendar/month/2026/3/1', {
+        day: '1',
+        month: '3',
+        year: '2026',
+      })
+    );
+
+    expect(loadCalendarData).toHaveBeenCalledOnce();
+    expect(data.calendarData).toBeInstanceOf(Promise);
+  });
+
+  it('waits for the entries only when the range on screen reloads', async () => {
+    rememberCalendarFirstDayOfWeek(user.id, 'mon');
+    const params = { day: '1', month: '4', year: '2026' };
+    const { rangeKey } = await clientLoader(
+      clientArgs('/calendar/month/2026/4/1', params)
+    );
+
+    let resolveReload = (_data: CalendarData) => {};
+
+    vi.mocked(loadCalendarData).mockReturnValue(
+      new Promise((resolve) => {
+        resolveReload = resolve;
+      })
+    );
+
+    await expect(
+      clientLoader(clientArgs('/calendar/month/2026/4/1', params))
+    ).resolves.toMatchObject({ rangeKey });
+
+    const shownRange = renderHook(() => {
+      useShownLoaderKey('calendar', rangeKey);
+    });
+    let hasReturned = false;
+    const reload = clientLoader(
+      clientArgs('/calendar/month/2026/4/1', params)
+    ).then(() => {
+      hasReturned = true;
+    });
+
+    await Promise.resolve();
+    expect(hasReturned).toBe(false);
+
+    resolveReload({ occurrences: [] } as unknown as CalendarData);
+    await reload;
+    expect(hasReturned).toBe(true);
+
+    shownRange.unmount();
   });
 });
 

@@ -55,8 +55,8 @@ describe('SettingsPage loader', () => {
 
   it('skips identities for signed-out users', async () => {
     await expect(
-      loader(makeRouteArgs<Route.LoaderArgs>(SETTINGS_URL))
-    ).resolves.toEqual({ identities: [], identitiesError: null });
+      loader(makeRouteArgs<Route.LoaderArgs>(SETTINGS_URL)).connectedIdentities
+    ).resolves.toEqual({ identities: [], loadError: null });
     expect(getUserIdentities).not.toHaveBeenCalled();
   });
 
@@ -65,7 +65,8 @@ describe('SettingsPage loader', () => {
 
     await expect(
       loader(makeRouteArgs<Route.LoaderArgs>(SETTINGS_URL, user))
-    ).resolves.toEqual({ identities: [googleIdentity], identitiesError: null });
+        .connectedIdentities
+    ).resolves.toEqual({ identities: [googleIdentity], loadError: null });
   });
 
   it('keeps the page usable when identities fail to load', async () => {
@@ -73,7 +74,8 @@ describe('SettingsPage loader', () => {
 
     await expect(
       loader(makeRouteArgs<Route.LoaderArgs>(SETTINGS_URL, user))
-    ).resolves.toEqual({ identities: [], identitiesError: 'Offline' });
+        .connectedIdentities
+    ).resolves.toEqual({ identities: [], loadError: 'Offline' });
   });
 });
 

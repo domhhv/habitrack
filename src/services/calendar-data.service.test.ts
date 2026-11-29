@@ -13,19 +13,21 @@ import {
   createCalendarData,
   loadCalendarEntries,
   getKnownFirstDayOfWeek,
+  applyPendingDetailWrites,
   applyPendingCalendarWrites,
   invalidateCalendarOccurrences,
+  loadCalendarOccurrenceDetails,
   rememberCalendarFirstDayOfWeek,
 } from './calendar-data.service';
 import { listNotes } from './notes.service';
-import { listOccurrences } from './occurrences.service';
+import { listOccurrences, listOccurrenceDetails } from './occurrences.service';
 
 vi.mock('./notes.service', () => {
   return { listNotes: vi.fn() };
 });
 
 vi.mock('./occurrences.service', () => {
-  return { listOccurrences: vi.fn() };
+  return { listOccurrenceDetails: vi.fn(), listOccurrences: vi.fn() };
 });
 
 const range: CalendarRange = [
@@ -83,6 +85,13 @@ describe('loadCalendarData', () => {
     ] as Awaited<ReturnType<typeof listOccurrences>>);
   });
 
+  it('loads only the visible range', async () => {
+    await loadCalendarData(testSupabaseClient, range);
+
+    expect(listOccurrences).toHaveBeenCalledTimes(1);
+    expect(listNotes).toHaveBeenCalledTimes(1);
+  });
+
   it('serves repeated loads of a range from the cache until it is invalidated', async () => {
     const first = await loadCalendarData(testSupabaseClient, range);
 
@@ -133,6 +142,98 @@ describe('loadCalendarData', () => {
     expect(vi.mocked(listOccurrences).mock.calls.length).toBeGreaterThan(
       callsAfterFirstLoad
     );
+  });
+});
+
+describe('loadCalendarOccurrenceDetails', () => {
+  const details = {
+    inside: {
+      stockUsages: [],
+      metricValues: [
+        {
+          createdAt: '2026-10-21T10:00:00Z',
+          habitMetricId: 'metric-1',
+          id: 'value-1',
+          updatedAt: null,
+          value: { numericValue: 1 },
+        },
+      ],
+    },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    clearCalendarData();
+    vi.mocked(listOccurrenceDetails).mockResolvedValue(details);
+  });
+
+  it('serves repeated loads from the cache until the occurrences are invalidated', async () => {
+    await expect(
+      loadCalendarOccurrenceDetails(testSupabaseClient, range)
+    ).resolves.toEqual(details);
+    await loadCalendarOccurrenceDetails(testSupabaseClient, range);
+
+    expect(listOccurrenceDetails).toHaveBeenCalledTimes(1);
+    expect(listOccurrenceDetails).toHaveBeenCalledWith(
+      testSupabaseClient,
+      expect.any(Array)
+    );
+
+    invalidateCalendarOccurrences();
+    await loadCalendarOccurrenceDetails(testSupabaseClient, range);
+
+    expect(listOccurrenceDetails).toHaveBeenCalledTimes(2);
+  });
+
+  it('resolves to null when the details fail to load', async () => {
+    vi.mocked(listOccurrenceDetails).mockRejectedValue(new Error('timeout'));
+
+    await expect(
+      loadCalendarOccurrenceDetails(testSupabaseClient, range)
+    ).resolves.toBeNull();
+  });
+});
+
+describe('applyPendingDetailWrites', () => {
+  const writes: PendingCalendarWrites = {
+    createdNotes: [],
+    createdOccurrences: [],
+    deletedNoteIds: [],
+    deletedOccurrenceIds: [],
+    removedMetricValues: [],
+    updatedNotes: [],
+    updatedOccurrences: [],
+  };
+  const detailsById = {
+    kept: {
+      stockUsages: [],
+      metricValues: [
+        {
+          createdAt: '2026-10-20T08:00:00.000Z',
+          habitMetricId: 'metric-1',
+          id: 'value-1',
+          updatedAt: null,
+          value: { numericValue: 1 },
+        },
+      ],
+    },
+  };
+
+  it('hides metric values whose removal is pending', () => {
+    const result = applyPendingDetailWrites(detailsById, {
+      ...writes,
+      removedMetricValues: [
+        { habitMetricId: 'metric-1', occurrenceId: 'kept' },
+        { habitMetricId: 'metric-1', occurrenceId: 'unknown' },
+      ],
+    });
+
+    expect(result.kept.metricValues).toEqual([]);
+    expect(result.unknown).toBeUndefined();
+  });
+
+  it('returns the same details when no removal is pending', () => {
+    expect(applyPendingDetailWrites(detailsById, writes)).toBe(detailsById);
   });
 });
 
@@ -234,15 +335,6 @@ describe('applyPendingCalendarWrites', () => {
           id: 'kept',
           occurredAt: parseAbsolute('2026-10-20T08:00:00.000Z', 'UTC'),
           timeZone: 'UTC',
-          metricValues: [
-            {
-              createdAt: '2026-10-20T08:00:00.000Z',
-              habitMetricId: 'metric-1',
-              id: 'value-1',
-              updatedAt: null,
-              value: { numericValue: 1 },
-            },
-          ],
         }),
         makeTestOccurrence({
           id: 'deleted',
@@ -281,9 +373,6 @@ describe('applyPendingCalendarWrites', () => {
             values: { ...values, note: 'First run' },
           },
         ],
-        removedMetricValues: [
-          { habitMetricId: 'metric-1', occurrenceId: 'kept' },
-        ],
       },
       habits
     );
@@ -294,7 +383,6 @@ describe('applyPendingCalendarWrites', () => {
       habitId: 'habit-1',
       isPending: true,
     });
-    expect(data.occurrencesByDate['2026-10-20'].kept.metricValues).toEqual([]);
     expect(data.notesByOccurrenceId['pending-1']).toMatchObject({
       content: 'First run',
     });

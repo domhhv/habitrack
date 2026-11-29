@@ -20,6 +20,7 @@ import {
 import {
   noop,
   runAction,
+  streamData,
   getFormJson,
   getFormText,
   userContext,
@@ -142,6 +143,20 @@ export const loader = ({ context, request }: Route.LoaderArgs) => {
 
       return {};
     }),
+  };
+};
+
+/**
+ * Starts the server load without waiting for it, so the page opens at once with the habits from
+ * the app layout and the stats stream into their cells.
+ */
+export const clientLoader = ({ serverLoader }: Route.ClientLoaderArgs) => {
+  return {
+    habitsStats: streamData(
+      serverLoader().then((data) => {
+        return data.habitsStats;
+      })
+    ),
   };
 };
 
