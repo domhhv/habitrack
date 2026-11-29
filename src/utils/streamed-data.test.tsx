@@ -5,6 +5,8 @@ import { it, expect, describe } from 'vitest';
 import {
   streamData,
   useStreamedValue,
+  waitForShownData,
+  useShownLoaderKey,
   streamResolvedData,
   useIsStreamingData,
 } from './streamed-data';
@@ -70,5 +72,32 @@ describe('streamed data', () => {
     });
 
     expect(result.current).toEqual(new Error('Offline'));
+  });
+
+  it('waits for data only while its route shows it', async () => {
+    const { promise, resolve } = deferred<string>();
+    let hasWaited = false;
+
+    await waitForShownData(
+      'route',
+      'a',
+      promise.then(() => {})
+    );
+
+    const shown = renderHook(() => {
+      useShownLoaderKey('route', 'a');
+    });
+    const wait = waitForShownData('route', 'a', promise).then(() => {
+      hasWaited = true;
+    });
+
+    await Promise.resolve();
+    expect(hasWaited).toBe(false);
+
+    resolve('loaded');
+    await wait;
+    expect(hasWaited).toBe(true);
+
+    shown.unmount();
   });
 });

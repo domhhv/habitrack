@@ -53,7 +53,9 @@ import {
   failValidation,
   getErrorMessage,
   supabaseContext,
+  waitForShownData,
   type SessionUser,
+  useShownLoaderKey,
   assertValidFields,
   redirectWithToasts,
   FieldValidationError,
@@ -247,16 +249,21 @@ export const loader = ({ context }: Route.LoaderArgs) => {
 
 /**
  * Starts the server load without waiting for it, so the page opens at once and the connected
- * identities stream into their tab.
+ * identities stream into their tab. A reload after a save waits for them, so an unlinked account
+ * doesn't show up again while the new list loads.
  */
-export const clientLoader = ({ serverLoader }: Route.ClientLoaderArgs) => {
-  return {
-    connectedIdentities: streamData(
-      serverLoader().then((data) => {
-        return data.connectedIdentities;
-      })
-    ),
-  };
+export const clientLoader = async ({
+  serverLoader,
+}: Route.ClientLoaderArgs) => {
+  const connectedIdentities = streamData(
+    serverLoader().then((data) => {
+      return data.connectedIdentities;
+    })
+  );
+
+  await waitForShownData('settings', 'settings', connectedIdentities);
+
+  return { connectedIdentities };
 };
 
 export const action = async ({ context, request }: Route.ActionArgs) => {
@@ -313,6 +320,7 @@ const SettingsPage = ({
   loaderData: { connectedIdentities },
 }: Route.ComponentProps) => {
   useAuthSearchParams();
+  useShownLoaderKey('settings', 'settings');
 
   const user = useUser();
   const profile = useProfile();

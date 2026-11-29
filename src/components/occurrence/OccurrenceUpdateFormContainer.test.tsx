@@ -105,6 +105,7 @@ describe(OccurrenceUpdateFormContainer.name, () => {
       hasFailed: false,
       detailsById: {
         'occurrence-1': { metricValues: [metricValue], stockUsages: [] },
+        'occurrence-2': { metricValues: [], stockUsages: [] },
       },
     };
   });
@@ -144,6 +145,40 @@ describe(OccurrenceUpdateFormContainer.name, () => {
       id: 'occurrence-2',
       metricValues: [],
       stockUsages: [],
+    });
+  });
+
+  it('keeps the form closed while the entry has no details record', async () => {
+    occurrenceDetails.current = { detailsById: {}, hasFailed: false };
+    showOccurrence(occurrence('occurrence-3', []));
+    renderContainer();
+
+    expect(
+      await screen.findByText(/couldn't load this entry's metrics/)
+    ).toBeInTheDocument();
+    expect(formViewProps).not.toHaveBeenCalled();
+  });
+
+  it('opens the form with the details once they load after a failure', async () => {
+    occurrenceDetails.current = { detailsById: {}, hasFailed: true };
+    showOccurrence(occurrence('occurrence-1', []));
+    renderContainer();
+
+    await screen.findByText(/couldn't load this entry's metrics/);
+
+    occurrenceDetails.current = {
+      hasFailed: false,
+      detailsById: {
+        'occurrence-1': { metricValues: [metricValue], stockUsages: [] },
+      },
+    };
+    showOccurrence(occurrence('occurrence-1', ['a.jpg']));
+
+    await waitFor(() => {
+      expect(lastProps()?.occurrenceToEdit).toMatchObject({
+        id: 'occurrence-1',
+        metricValues: [metricValue],
+      });
     });
   });
 

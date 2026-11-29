@@ -110,3 +110,41 @@ export const useStreamedValue = <T>(promise: Promise<T> | undefined) => {
 
   return status === 'fulfilled' ? streamed?.value : undefined;
 };
+
+const shownLoaderKeys = new Map<string, string>();
+
+/**
+ * Records which data a route is showing, such as a calendar range or a habit id, for as long as
+ * it's mounted.
+ */
+export const useShownLoaderKey = (routeId: string, key: string | undefined) => {
+  React.useEffect(() => {
+    if (key === undefined) {
+      return;
+    }
+
+    shownLoaderKeys.set(routeId, key);
+
+    return () => {
+      if (shownLoaderKeys.get(routeId) === key) {
+        shownLoaderKeys.delete(routeId);
+      }
+    };
+  }, [routeId, key]);
+};
+
+/**
+ * Waits for a loader's streamed data when the route is reloading the data it already shows, as
+ * after a write. A navigation to other data still opens at once. A reload commits only once its
+ * data has arrived, so the values a pending submission shows stay on screen until the saved ones
+ * replace them.
+ */
+export const waitForShownData = async (
+  routeId: string,
+  key: string,
+  promise: Promise<unknown>
+) => {
+  if (shownLoaderKeys.get(routeId) === key) {
+    await promise;
+  }
+};

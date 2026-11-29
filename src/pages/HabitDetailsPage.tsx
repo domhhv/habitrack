@@ -36,6 +36,8 @@ import {
   userContext,
   getErrorMessage,
   supabaseContext,
+  waitForShownData,
+  useShownLoaderKey,
   assertValidFields,
   getHabitFieldErrors,
   buildHabitMetricDefinition,
@@ -274,16 +276,22 @@ export const loader = ({ context, params, request }: Route.LoaderArgs) => {
 
 /**
  * Starts the server load without waiting for it, so the page opens at once and the habit streams
- * into it.
+ * into it. A reload of the habit on screen, after a save, waits for it, so the saved values stay
+ * shown until the habit arrives.
  */
-export const clientLoader = ({ serverLoader }: Route.ClientLoaderArgs) => {
-  return {
-    habit: streamData(
-      serverLoader().then((data) => {
-        return data.habit;
-      })
-    ),
-  };
+export const clientLoader = async ({
+  params,
+  serverLoader,
+}: Route.ClientLoaderArgs) => {
+  const habit = streamData(
+    serverLoader().then((data) => {
+      return data.habit;
+    })
+  );
+
+  await waitForShownData('habit-details', params.habitId, habit);
+
+  return { habit };
 };
 
 export const action = async ({
@@ -436,6 +444,8 @@ const HabitDetailsPage = ({
   params: { habitId },
 }: Route.ComponentProps) => {
   const listedHabit = useHabits()[habitId];
+
+  useShownLoaderKey('habit-details', habitId);
 
   return (
     <div className="mx-auto w-7xl max-w-full px-8 pb-2 lg:px-16">

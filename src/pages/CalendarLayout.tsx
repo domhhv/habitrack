@@ -6,6 +6,7 @@ import {
   type ShouldRevalidateFunctionArgs,
 } from 'react-router';
 
+import { useCalendarRangeKey } from '@hooks';
 import type {
   DaysOfWeek,
   TypedSupabaseClient,
@@ -34,7 +35,9 @@ import {
   type SessionUser,
   getCalendarRange,
   getRequestLocale,
+  waitForShownData,
   type CalendarView,
+  useShownLoaderKey,
   type CalendarRange,
   getRequestTimeZone,
   streamResolvedData,
@@ -103,8 +106,6 @@ export const loader = async ({
 const getRangeKey = ([rangeStart, rangeEnd]: CalendarRange) => {
   return `${rangeStart.toString()}_${rangeEnd.toString()}`;
 };
-
-let shownRangeKey: string | null = null;
 
 /**
  * Starts loading the range's occurrences and notes, and their metric values and stock usages,
@@ -194,11 +195,11 @@ export const clientLoader = async ({
       : loadCalendarData
   );
 
-  if (loadedRange.rangeKey === shownRangeKey) {
-    await loadedRange.calendarData;
-  }
-
-  shownRangeKey = loadedRange.rangeKey;
+  await waitForShownData(
+    'calendar',
+    loadedRange.rangeKey,
+    loadedRange.calendarData
+  );
 
   return loadedRange;
 };
@@ -228,6 +229,8 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
 };
 
 const CalendarLayout = () => {
+  useShownLoaderKey('calendar', useCalendarRangeKey());
+
   return <Outlet />;
 };
 

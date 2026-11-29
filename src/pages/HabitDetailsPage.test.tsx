@@ -1,3 +1,4 @@
+import { renderHook } from '@testing-library/react';
 import { it, vi, expect, describe, beforeEach } from 'vitest';
 
 import {
@@ -14,7 +15,7 @@ import {
   clearCalendarData,
 } from '@services';
 import { makeRouteArgs, testSupabaseClient } from '@tests';
-import type { SessionUser } from '@utils';
+import { type SessionUser, useShownLoaderKey } from '@utils';
 
 import type { Route } from './+types/HabitDetailsPage';
 import { loader, action, clientAction, clientLoader } from './HabitDetailsPage';
@@ -100,12 +101,42 @@ describe('HabitDetailsPage clientLoader', () => {
       habit: Promise.resolve(habit),
     });
 
-    const data = clientLoader({
+    const data = await clientLoader({
+      params: { habitId: 'habit-1' },
       serverLoader,
     } as unknown as Route.ClientLoaderArgs);
 
     expect(serverLoader).toHaveBeenCalledOnce();
     await expect(data.habit).resolves.toEqual(habit);
+  });
+
+  it('waits for the habit on screen when it reloads after a save', async () => {
+    let resolveHabit = (_data: unknown) => {};
+
+    const serverLoader = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        resolveHabit = resolve;
+      })
+    );
+    const shownHabit = renderHook(() => {
+      useShownLoaderKey('habit-details', 'habit-1');
+    });
+    let hasReturned = false;
+    const reload = clientLoader({
+      params: { habitId: 'habit-1' },
+      serverLoader,
+    } as unknown as Route.ClientLoaderArgs).then(() => {
+      hasReturned = true;
+    });
+
+    await Promise.resolve();
+    expect(hasReturned).toBe(false);
+
+    resolveHabit({ habit: Promise.resolve({ id: 'habit-1' }) });
+    await reload;
+    expect(hasReturned).toBe(true);
+
+    shownHabit.unmount();
   });
 });
 
