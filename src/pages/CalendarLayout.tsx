@@ -6,7 +6,11 @@ import {
   type ShouldRevalidateFunctionArgs,
 } from 'react-router';
 
-import type { DaysOfWeek, TypedSupabaseClient } from '@models';
+import type {
+  DaysOfWeek,
+  TypedSupabaseClient,
+  OccurrenceDetailsById,
+} from '@models';
 import { ErrorFallbackPage } from '@pages';
 import {
   loadCalendarData,
@@ -14,10 +18,14 @@ import {
   primeCalendarData,
   createCalendarData,
   loadCalendarEntries,
+  getCachedCalendarData,
   getKnownFirstDayOfWeek,
+  getCachedOccurrenceDetails,
+  loadCalendarOccurrenceDetails,
 } from '@services';
 import {
   noop,
+  streamData,
   userContext,
   isCalendarView,
   profileContext,
@@ -29,6 +37,7 @@ import {
   type CalendarView,
   type CalendarRange,
   getRequestTimeZone,
+  streamResolvedData,
   getFocusedCalendarDate,
 } from '@utils';
 
@@ -91,20 +100,56 @@ export const loader = async ({
   };
 };
 
+const getRangeKey = ([rangeStart, rangeEnd]: CalendarRange) => {
+  return `${rangeStart.toString()}_${rangeEnd.toString()}`;
+};
+
+let shownRangeKey: string | null = null;
+
+/**
+ * Starts loading the range's occurrences and notes, and their metric values and stock usages,
+ * without waiting for them. A range the browser range cache already holds is returned settled, so
+ * it renders at once.
+ */
 const loadRange = (
   supabase: TypedSupabaseClient,
   user: SessionUser,
-  range: CalendarRange
+  range: CalendarRange,
+  loadCalendarDataFor = loadCalendarData
 ) => {
-  return user
-    ? loadCalendarData(supabase, range)
-    : createCalendarData([], [], range);
+  const rangeKey = getRangeKey(range);
+
+  if (!user) {
+    return {
+      calendarData: streamResolvedData(createCalendarData([], [], range)),
+      occurrenceDetails: streamResolvedData<OccurrenceDetailsById | null>({}),
+      rangeKey,
+    };
+  }
+
+  const cachedCalendarData = getCachedCalendarData(range);
+  const cachedOccurrenceDetails = getCachedOccurrenceDetails(range);
+
+  return {
+    rangeKey,
+    calendarData: cachedCalendarData
+      ? streamResolvedData(cachedCalendarData)
+      : streamData(loadCalendarDataFor(supabase, range)),
+    occurrenceDetails: cachedOccurrenceDetails
+      ? streamResolvedData<OccurrenceDetailsById | null>(
+          cachedOccurrenceDetails
+        )
+      : streamData(loadCalendarOccurrenceDetails(supabase, range)),
+  };
 };
 
 /**
- * Serves the calendar from the browser's range cache. Until the app layout has reported the first
- * day of the week, which is on hydration and when entering the app, it seeds the cache from the
- * server loader instead.
+ * Opens a new range at once and streams its entries into the calendar. A reload of the range
+ * already on screen, after a write, waits for its entries instead, so the calendar keeps showing
+ * them, with the pending writes applied, until the new ones arrive.
+ *
+ * Until the app layout has reported the first day of the week, which is on hydration and when
+ * entering the app, it seeds the browser range cache from the server loader first.
  */
 export const clientLoader = async ({
   context,
@@ -120,35 +165,42 @@ export const clientLoader = async ({
 
   const knownFirstDayOfWeek = getKnownFirstDayOfWeek(user?.id ?? null);
   const locale = navigator.language;
-
-  if (knownFirstDayOfWeek) {
-    return loadRange(
-      supabase,
-      user,
-      getRange(
-        view,
-        params,
-        locale,
-        knownFirstDayOfWeek.value,
-        getLocalTimeZone()
-      )
-    );
-  }
-
-  const { entries, firstDayOfWeek, range } = await serverLoader();
-
-  if (user) {
-    primeCalendarData(
-      [parseDateTime(range[0]), parseDateTime(range[1])],
-      await entries
-    );
-  }
-
-  return loadRange(
+  const serverData = knownFirstDayOfWeek ? null : await serverLoader();
+  const range = getRange(
+    view,
+    params,
+    locale,
+    knownFirstDayOfWeek
+      ? knownFirstDayOfWeek.value
+      : serverData?.firstDayOfWeek,
+    getLocalTimeZone()
+  );
+  const loadedRange = loadRange(
     supabase,
     user,
-    getRange(view, params, locale, firstDayOfWeek, getLocalTimeZone())
+    range,
+    serverData
+      ? async (client, clientRange) => {
+          primeCalendarData(
+            [
+              parseDateTime(serverData.range[0]),
+              parseDateTime(serverData.range[1]),
+            ],
+            await serverData.entries
+          );
+
+          return loadCalendarData(client, clientRange);
+        }
+      : loadCalendarData
   );
+
+  if (loadedRange.rangeKey === shownRangeKey) {
+    await loadedRange.calendarData;
+  }
+
+  shownRangeKey = loadedRange.rangeKey;
+
+  return loadedRange;
 };
 
 clientLoader.hydrate = true as const;

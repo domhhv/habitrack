@@ -16,11 +16,7 @@ import { useNavigate } from 'react-router';
 import { CustomButton } from '@components';
 import { useUser, useCalendarData, useFirstDayOfWeek } from '@hooks';
 import type { NotePeriodKind } from '@models';
-import {
-  getCalendarHref,
-  buildMetricTotals,
-  buildOccurrenceSummary,
-} from '@utils';
+import { getCalendarHref, buildOccurrenceSummary } from '@utils';
 
 import CalendarFilters from './CalendarFilters';
 import CalendarNavigation from './CalendarNavigation';
@@ -164,10 +160,6 @@ const CalendarSidebar = ({
     firstDayOfWeek,
   ]);
 
-  const metricTotals = React.useMemo(() => {
-    return buildMetricTotals(occurrenceSummary);
-  }, [occurrenceSummary]);
-
   return (
     <aside className={cn('shrink-0 flex-col overflow-y-auto', className)}>
       <ButtonGroup fullWidth>
@@ -223,7 +215,6 @@ const CalendarSidebar = ({
             kind={kind}
             note={note}
             startDate={startDate}
-            metricTotals={metricTotals}
             className={summaryClassName}
             occurrenceSummary={occurrenceSummary}
           />

@@ -5,25 +5,47 @@ import {
   useHabits,
   useCalendarData,
   useOccurrenceToEdit,
+  useOccurrenceDetails,
   useOccurrenceFetcher,
 } from '@hooks';
-import type { OccurrenceFormValues, OccurrenceSubmission } from '@models';
+import type {
+  Occurrence,
+  OccurrenceFormValues,
+  OccurrenceSubmission,
+  OccurrenceDetailsById,
+  OccurrenceWithDetails,
+} from '@models';
 import { useOccurrenceDrawerActions } from '@stores';
 
 import OccurrenceFormView from './OccurrenceFormView';
 
+const withDetails = (
+  occurrence: Occurrence | undefined,
+  detailsById: OccurrenceDetailsById
+): OccurrenceWithDetails | undefined => {
+  return (
+    occurrence && {
+      ...occurrence,
+      metricValues: detailsById[occurrence.id]?.metricValues ?? [],
+      stockUsages: detailsById[occurrence.id]?.stockUsages ?? [],
+    }
+  );
+};
+
 const OccurrenceUpdateFormContainer = () => {
   const { closeOccurrenceDrawer } = useOccurrenceDrawerActions();
   const liveOccurrence = useOccurrenceToEdit();
-  const [occurrenceToEdit, setOccurrenceToEdit] =
-    React.useState(liveOccurrence);
+  const { detailsById, hasFailed } = useOccurrenceDetails();
+  const [occurrenceToEdit, setOccurrenceToEdit] = React.useState(() => {
+    return withDetails(liveOccurrence, detailsById);
+  });
   const habits = useHabits();
   const { notesByOccurrenceId: notes } = useCalendarData();
   const { isSaving, save } = useOccurrenceFetcher(closeOccurrenceDrawer);
   const submit = useSubmit();
 
   if (liveOccurrence && liveOccurrence.id !== occurrenceToEdit?.id) {
-    setOccurrenceToEdit(liveOccurrence);
+    setOccurrenceToEdit(withDetails(liveOccurrence, detailsById));
   }
 
   const occurrenceNote = React.useMemo(() => {
@@ -62,6 +84,15 @@ const OccurrenceUpdateFormContainer = () => {
       }
     );
   };
+
+  if (hasFailed) {
+    return (
+      <p className="text-danger text-sm">
+        We couldn&apos;t load this entry&apos;s metrics and stock usage. Please
+        reload the page to edit it.
+      </p>
+    );
+  }
 
   if (!occurrenceToEdit) {
     return null;

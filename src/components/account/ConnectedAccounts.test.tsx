@@ -5,6 +5,7 @@ import { createRoutesStub } from 'react-router';
 import { it, vi, expect, describe } from 'vitest';
 
 import { linkGoogleIdentity } from '@services';
+import { streamResolvedData } from '@utils';
 
 import ConnectedAccounts from './ConnectedAccounts';
 
@@ -15,8 +16,12 @@ vi.mock('@services', async (importOriginal) => {
   };
 });
 
-const renderAccounts = (identities: UserIdentity[], loadError = null) => {
+const renderAccounts = (identities: UserIdentity[]) => {
   const action = vi.fn().mockReturnValue(null);
+  const connectedIdentities = streamResolvedData({
+    identities,
+    loadError: null,
+  });
   const Stub = createRoutesStub([
     {
       path: '/settings',
@@ -24,9 +29,7 @@ const renderAccounts = (identities: UserIdentity[], loadError = null) => {
         return action(Object.fromEntries(await request.formData()));
       },
       Component: () => {
-        return (
-          <ConnectedAccounts loadError={loadError} identities={identities} />
-        );
+        return <ConnectedAccounts connectedIdentities={connectedIdentities} />;
       },
     },
   ]);

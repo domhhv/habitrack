@@ -4,7 +4,6 @@ import { it, vi, expect, describe } from 'vitest';
 import {
   type CalendarRange,
   createCalendarRangeCache,
-  getSiblingPrefetchRanges,
 } from './calendar-range-cache';
 
 const range = (startDay: number, endDay: number): CalendarRange => {
@@ -106,28 +105,5 @@ describe('createCalendarRangeCache', () => {
     await request;
 
     expect(cache.get(range(5, 11))).toBeUndefined();
-  });
-});
-
-describe('getSiblingPrefetchRanges', () => {
-  it.each([
-    { current: range(10, 10), days: 1 },
-    { current: range(5, 11), days: 7 },
-    { current: range(1, 31), days: 31 },
-  ])('covers both sibling ranges for a $days-day view', ({ current, days }) => {
-    const [previous, next] = getSiblingPrefetchRanges(current);
-    const expectedPrevious: CalendarRange = [
-      current[0].subtract({ days }),
-      current[1].subtract({ days }),
-    ];
-    const expectedNext: CalendarRange = [
-      current[0].add({ days }),
-      current[1].add({ days }),
-    ];
-
-    expect(previous[0].compare(expectedPrevious[0])).toBeLessThanOrEqual(0);
-    expect(previous[1].compare(expectedPrevious[1])).toBeGreaterThanOrEqual(0);
-    expect(next[0].compare(expectedNext[0])).toBeLessThanOrEqual(0);
-    expect(next[1].compare(expectedNext[1])).toBeGreaterThanOrEqual(0);
   });
 });

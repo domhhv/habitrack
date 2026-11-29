@@ -4,6 +4,7 @@ import { it, vi, expect, describe, afterEach, beforeEach } from 'vitest';
 import type { Profile } from '@models';
 import {
   loadCalendarData,
+  type CalendarData,
   primeCalendarData,
   loadCalendarEntries,
   rememberCalendarFirstDayOfWeek,
@@ -185,11 +186,55 @@ describe('CalendarLayout clientLoader', () => {
 
     expect(primeCalendarData).not.toHaveBeenCalled();
     expect(loadCalendarData).not.toHaveBeenCalled();
-    expect(data).toMatchObject({
+    await expect(data.calendarData).resolves.toMatchObject({
       dayNotes: [],
       occurrences: [],
       occurrencesByDate: { '2026-10-22': {} },
     });
+  });
+
+  it('opens a new range without waiting for its entries', async () => {
+    rememberCalendarFirstDayOfWeek(user.id, 'mon');
+    vi.mocked(loadCalendarData).mockReturnValue(new Promise(() => {}));
+
+    const data = await clientLoader(
+      clientArgs('/calendar/month/2026/3/1', {
+        day: '1',
+        month: '3',
+        year: '2026',
+      })
+    );
+
+    expect(loadCalendarData).toHaveBeenCalledOnce();
+    expect(data.calendarData).toBeInstanceOf(Promise);
+  });
+
+  it('waits for the entries when the range on screen reloads', async () => {
+    rememberCalendarFirstDayOfWeek(user.id, 'mon');
+    const params = { day: '1', month: '4', year: '2026' };
+
+    let resolveReload = (_data: CalendarData) => {};
+
+    await clientLoader(clientArgs('/calendar/month/2026/4/1', params));
+    vi.mocked(loadCalendarData).mockReturnValue(
+      new Promise((resolve) => {
+        resolveReload = resolve;
+      })
+    );
+
+    let hasReturned = false;
+    const reload = clientLoader(
+      clientArgs('/calendar/month/2026/4/1', params)
+    ).then(() => {
+      hasReturned = true;
+    });
+
+    await Promise.resolve();
+    expect(hasReturned).toBe(false);
+
+    resolveReload({ occurrences: [] } as unknown as CalendarData);
+    await reload;
+    expect(hasReturned).toBe(true);
   });
 });
 

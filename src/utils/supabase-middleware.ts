@@ -9,8 +9,10 @@ import type { MiddlewareFunction } from 'react-router';
 import type { Database } from '@db-types';
 
 import { supabaseContext } from './route-context';
+import { createTimedFetch } from './timed-fetch';
 
 const PREFETCH_MAX_AGE_SECONDS = 10;
+const SLOW_RESPONSE_MS = 2000;
 
 const isPrefetchRequest = (request: Request) => {
   return [
@@ -43,10 +45,13 @@ export const supabaseMiddleware: MiddlewareFunction<Response> = async (
 ) => {
   const cookiesToSet: CookieToSet[] = [];
   const headersToSet = new Map<string, string>();
+  const startedAt = performance.now();
+  const requestPath = `${request.method} ${new URL(request.url).pathname}`;
 
   context.set(
     supabaseContext,
     createServerClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      global: { fetch: createTimedFetch(requestPath) },
       cookies: {
         getAll: () => {
           return parseCookieHeader(request.headers.get('Cookie') ?? '');
@@ -62,6 +67,15 @@ export const supabaseMiddleware: MiddlewareFunction<Response> = async (
   );
 
   const response = await next();
+  const ms = Math.round(performance.now() - startedAt);
+
+  if (ms >= SLOW_RESPONSE_MS) {
+    console.warn(
+      `[request] ${requestPath}: ${response.status} in ${ms} ms (slow)`
+    );
+  } else if (process.env.LOG_SUPABASE_TIMING === '1') {
+    console.info(`[request] ${requestPath}: ${response.status} in ${ms} ms`);
+  }
 
   cookiesToSet.forEach(({ name, options, value }) => {
     response.headers.append(

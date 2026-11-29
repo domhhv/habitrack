@@ -10,6 +10,10 @@ type NotesPageData = {
   notes: NoteWithHabit[];
 };
 
+type NotesPageLoaderData = {
+  page: Promise<NotesPageData>;
+};
+
 type NotesListTailProps = {
   depth: number;
   isEmpty: boolean;
@@ -51,7 +55,7 @@ const NotesListPage = ({
   depth,
   requestedPages,
 }: NotesListPageProps) => {
-  const { data, load, state } = useFetcher<NotesPageData>({
+  const { data, load, state } = useFetcher<NotesPageLoaderData>({
     key: `notes-page-${before}`,
   });
 
@@ -66,13 +70,36 @@ const NotesListPage = ({
   }
 
   return (
+    <React.Suspense fallback={<NotesListLoader />}>
+      <LoadedNotesPage
+        depth={depth}
+        page={data.page}
+        requestedPages={requestedPages}
+      />
+    </React.Suspense>
+  );
+};
+
+type LoadedNotesPageProps = NotesPageLoaderData & {
+  depth: number;
+  requestedPages: number;
+};
+
+const LoadedNotesPage = ({
+  depth,
+  page,
+  requestedPages,
+}: LoadedNotesPageProps) => {
+  const { nextCursor, notes } = React.use(page);
+
+  return (
     <>
-      <NotesListItems notes={data.notes} />
+      <NotesListItems notes={notes} />
       <NotesListTail
         depth={depth}
-        isEmpty={false}
-        nextCursor={data.nextCursor}
+        nextCursor={nextCursor}
         requestedPages={requestedPages}
+        isEmpty={depth === 0 && notes.length === 0}
       />
     </>
   );
@@ -110,7 +137,7 @@ const NotesListTail = ({
   );
 };
 
-const NotesList = ({ nextCursor, notes }: NotesPageData) => {
+const NotesList = ({ page }: NotesPageLoaderData) => {
   const [requestedPages, setRequestedPages] = React.useState(0);
 
   const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
@@ -132,13 +159,13 @@ const NotesList = ({ nextCursor, notes }: NotesPageData) => {
       className="h-full w-full overflow-y-auto px-4 pt-2 pb-4 min-[373px]:px-8 lg:px-16"
     >
       <div className="flex flex-col gap-4">
-        <NotesListItems notes={notes} />
-        <NotesListTail
-          depth={0}
-          nextCursor={nextCursor}
-          isEmpty={notes.length === 0}
-          requestedPages={requestedPages}
-        />
+        <React.Suspense fallback={<NotesListLoader />}>
+          <LoadedNotesPage
+            depth={0}
+            page={page}
+            requestedPages={requestedPages}
+          />
+        </React.Suspense>
       </div>
     </ScrollShadow>
   );

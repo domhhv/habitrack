@@ -15,6 +15,7 @@ import type {
   Occurrence,
   RawOccurrence,
   TypedSupabaseClient,
+  OccurrenceDetailsById,
   PendingCalendarWrites,
   OccurrenceValuesSubmission,
 } from '@models';
@@ -23,14 +24,15 @@ import {
   type CalendarRange,
   isNoteOfOccurrence,
   createCalendarRangeCache,
-  getSiblingPrefetchRanges,
 } from '@utils';
 
 import { listNotes } from './notes.service';
-import { listOccurrences } from './occurrences.service';
+import { listOccurrences, listOccurrenceDetails } from './occurrences.service';
 
 const occurrencesCache = createCalendarRangeCache<Occurrence[]>();
 const notesCache = createCalendarRangeCache<Note[]>();
+const occurrenceDetailsCache =
+  createCalendarRangeCache<OccurrenceDetailsById>();
 
 let knownFirstDayOfWeek: {
   userId: string | null;
@@ -67,25 +69,30 @@ const loadOccurrences = (
   });
 };
 
+/**
+ * The metric values and stock usages of a range, from the browser range cache. It resolves to
+ * `null` when they can't be loaded, so the calendar still renders without them.
+ */
+export const loadCalendarOccurrenceDetails = (
+  supabase: TypedSupabaseClient,
+  range: CalendarRange
+): Promise<OccurrenceDetailsById | null> => {
+  return occurrenceDetailsCache
+    .load(range, () => {
+      const [rangeStart, rangeEnd] = toZonedRange(range);
+
+      return listOccurrenceDetails(supabase, [rangeStart, rangeEnd]);
+    })
+    .catch(() => {
+      return null;
+    });
+};
+
 const loadNotes = (supabase: TypedSupabaseClient, range: CalendarRange) => {
   return notesCache.load(range, () => {
     const [rangeStart, rangeEnd] = toZonedRange(range);
 
     return listNotes(supabase, [rangeStart, rangeEnd]);
-  });
-};
-
-const prefetchSiblingRanges = (
-  supabase: TypedSupabaseClient,
-  range: CalendarRange
-) => {
-  getSiblingPrefetchRanges(range).forEach((siblingRange) => {
-    void Promise.all([
-      loadOccurrences(supabase, siblingRange),
-      loadNotes(supabase, siblingRange),
-    ]).catch(() => {
-      return undefined;
-    });
   });
 };
 
@@ -156,7 +163,6 @@ export type CalendarData = ReturnType<typeof createCalendarData>;
 const toOccurrenceHabit = (habit: Habit): Occurrence['habit'] => {
   return {
     iconPath: habit.iconPath,
-    metricDefinitions: habit.metricDefinitions,
     name: habit.name,
     trait:
       habit.trait && habit.traitId
@@ -207,10 +213,8 @@ const createPendingOccurrence = (
       habitId: habit.id,
       hasSpecificTime: values.hasSpecificTime,
       id,
-      metricValues: [],
       occurredAt: now(timeZone),
       photoPaths: null,
-      stockUsages: [],
       timeZone,
       updatedAt: null,
       userId: habit.userId,
@@ -239,16 +243,8 @@ const applyPendingOccurrenceWrites = (
     })
     .map((occurrence) => {
       const update = updatesById[occurrence.id];
-      const removedMetricIds = new Set(
-        writes.removedMetricValues
-          .filter(({ occurrenceId }) => {
-            return occurrenceId === occurrence.id;
-          })
-          .map(({ habitMetricId }) => {
-            return habitMetricId;
-          })
-      );
-      const updated = update
+
+      return update
         ? applyOccurrenceValues(
             occurrence,
             update.values,
@@ -256,15 +252,6 @@ const applyPendingOccurrenceWrites = (
             habits
           )
         : occurrence;
-
-      return removedMetricIds.size > 0
-        ? {
-            ...updated,
-            metricValues: updated.metricValues.filter(({ habitMetricId }) => {
-              return !removedMetricIds.has(habitMetricId);
-            }),
-          }
-        : updated;
     });
 
   writes.createdOccurrences.forEach(({ id, photoPaths, values }) => {
@@ -338,8 +325,37 @@ const applyPendingNoteWrites = (
 };
 
 /**
- * Shows calendar writes that are still in flight: logged and edited entries, removed entries and
- * metric values, and day, week and month notes. A failed write drops out of the pending writes,
+ * Hides the metric values whose removal is still in flight.
+ */
+export const applyPendingDetailWrites = (
+  detailsById: OccurrenceDetailsById,
+  { removedMetricValues }: PendingCalendarWrites
+): OccurrenceDetailsById => {
+  if (removedMetricValues.length === 0) {
+    return detailsById;
+  }
+
+  const nextDetailsById = { ...detailsById };
+
+  removedMetricValues.forEach(({ habitMetricId, occurrenceId }) => {
+    const details = nextDetailsById[occurrenceId];
+
+    if (details) {
+      nextDetailsById[occurrenceId] = {
+        ...details,
+        metricValues: details.metricValues.filter((metricValue) => {
+          return metricValue.habitMetricId !== habitMetricId;
+        }),
+      };
+    }
+  });
+
+  return nextDetailsById;
+};
+
+/**
+ * Shows calendar writes that are still in flight: logged and edited entries, removed entries,
+ * and day, week and month notes. A failed write drops out of the pending writes,
  * so the calendar falls back to the loaded data.
  */
 export const applyPendingCalendarWrites = (
@@ -361,20 +377,34 @@ export const loadCalendarData = async (
   supabase: TypedSupabaseClient,
   range: CalendarRange
 ) => {
-  const currentRange = Promise.all([
+  const [occurrences, notes] = await Promise.all([
     loadOccurrences(supabase, range),
     loadNotes(supabase, range),
   ]);
 
-  prefetchSiblingRanges(supabase, range);
-
-  const [occurrences, notes] = await currentRange;
-
   return createCalendarData(occurrences, notes, range);
+};
+
+/**
+ * The range's calendar data when the browser range cache already holds it, so a navigation to a
+ * range seen before renders it at once.
+ */
+export const getCachedCalendarData = (range: CalendarRange) => {
+  const occurrences = occurrencesCache.get(range);
+  const notes = notesCache.get(range);
+
+  return occurrences && notes
+    ? createCalendarData(occurrences, notes, range)
+    : undefined;
+};
+
+export const getCachedOccurrenceDetails = (range: CalendarRange) => {
+  return occurrenceDetailsCache.get(range);
 };
 
 export const invalidateCalendarOccurrences = () => {
   occurrencesCache.clear();
+  occurrenceDetailsCache.clear();
 };
 
 export const invalidateCalendarNotes = () => {
@@ -383,6 +413,7 @@ export const invalidateCalendarNotes = () => {
 
 export const clearCalendarData = () => {
   occurrencesCache.clear();
+  occurrenceDetailsCache.clear();
   notesCache.clear();
 };
 

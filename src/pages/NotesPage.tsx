@@ -1,9 +1,12 @@
 import React from 'react';
+import type { RouterContextProvider } from 'react-router';
 
 import { NotesList } from '@components';
 import { ErrorFallbackPage } from '@pages';
 import { listNotesPage } from '@services';
 import {
+  noop,
+  streamData,
   userContext,
   supabaseContext,
   parseNotesCursor,
@@ -14,7 +17,10 @@ import type { Route } from './+types/NotesPage';
 
 const NOTES_PAGE_SIZE = 20;
 
-export const loader = async ({ context, request }: Route.LoaderArgs) => {
+const loadNotesPage = async (
+  context: Readonly<RouterContextProvider>,
+  request: Request
+) => {
   const user = context.get(userContext);
 
   if (!user) {
@@ -34,6 +40,32 @@ export const loader = async ({ context, request }: Route.LoaderArgs) => {
   return { nextCursor: nextCursor && encodeNotesCursor(nextCursor), notes };
 };
 
+/**
+ * The page of notes is a promise, so a document request isn't held up by it. The first page and
+ * the later pages the list loads with fetchers (`?before=<cursor>`) share this shape.
+ */
+export const loader = ({ context, request }: Route.LoaderArgs) => {
+  const page = loadNotesPage(context, request);
+
+  page.catch(noop);
+
+  return { page };
+};
+
+/**
+ * Starts the server load without waiting for it, so the page opens at once and the notes stream
+ * into it.
+ */
+export const clientLoader = ({ serverLoader }: Route.ClientLoaderArgs) => {
+  return {
+    page: streamData(
+      serverLoader().then((data) => {
+        return data.page;
+      })
+    ),
+  };
+};
+
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
   return (
     <ErrorFallbackPage
@@ -51,7 +83,7 @@ const NotesPage = ({ loaderData }: Route.ComponentProps) => {
         <h1 className="text-center text-3xl font-bold text-gray-800 dark:text-gray-300">
           Your Notes
         </h1>
-        <NotesList {...loaderData} />
+        <NotesList page={loaderData.page} />
       </div>
     </div>
   );

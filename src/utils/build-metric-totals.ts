@@ -1,13 +1,20 @@
-import type { OccurrenceSummaryItem } from '@models';
+import type {
+  Habit,
+  OccurrenceSummaryItem,
+  OccurrenceDetailsById,
+} from '@models';
 
 import { isNumericValue, isDurationValue } from './metric-value';
 
-const buildMetricTotals = (summary: OccurrenceSummaryItem[]) => {
+const buildMetricTotals = (
+  summary: OccurrenceSummaryItem[],
+  detailsById: OccurrenceDetailsById,
+  habits: Record<Habit['id'], Habit>
+) => {
   const totals: Record<string, { formattedTotal: string; name: string }[]> = {};
 
   for (const { habitId, occurrences: habitOccurrences } of summary) {
-    const [first] = habitOccurrences;
-    const metricDefinitions = first.habit.metricDefinitions;
+    const metricDefinitions = habits[habitId]?.metricDefinitions ?? [];
 
     const summableMetrics = metricDefinitions
       .filter((m) => {
@@ -28,7 +35,7 @@ const buildMetricTotals = (summary: OccurrenceSummaryItem[]) => {
       let hasValues = false;
 
       for (const occ of habitOccurrences) {
-        const mv = occ.metricValues.find((v) => {
+        const mv = detailsById[occ.id]?.metricValues.find((v) => {
           return v.habitMetricId === metric.id;
         });
 

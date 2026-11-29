@@ -2,7 +2,7 @@ import { useFetchers, useRouteLoaderData } from 'react-router';
 
 import type { Habit } from '@models';
 import { type CalendarData, applyPendingCalendarWrites } from '@services';
-import { collectPendingCalendarWrites } from '@utils';
+import { useStreamedValue, collectPendingCalendarWrites } from '@utils';
 
 import type { clientLoader } from '../pages/CalendarLayout';
 
@@ -33,9 +33,11 @@ const mergedCalendarData = new WeakMap<
 
 /**
  * The calendar layout's data with the calendar writes that are still in flight already applied.
+ * It is empty while a newly opened range's entries are still loading.
  */
 const useCalendarData = () => {
-  const data = useRouteLoaderData<typeof clientLoader>('calendar');
+  const loaderData = useRouteLoaderData<typeof clientLoader>('calendar');
+  const data = useStreamedValue(loaderData?.calendarData);
   const habits = useHabits();
   const pendingWrites = collectPendingCalendarWrites(useFetchers());
 

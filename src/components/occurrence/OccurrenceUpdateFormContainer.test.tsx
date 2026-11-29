@@ -1,13 +1,17 @@
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { createRoutesStub } from 'react-router';
-import { it, vi, expect, describe } from 'vitest';
+import { it, vi, expect, describe, beforeEach } from 'vitest';
 
 import type { Occurrence } from '@models';
 
 import OccurrenceUpdateFormContainer from './OccurrenceUpdateFormContainer';
 
 const formViewProps = vi.fn();
+
+const occurrenceDetails = vi.hoisted(() => {
+  return { current: { detailsById: {}, hasFailed: false } as unknown };
+});
 
 const editedOccurrence = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -49,6 +53,9 @@ vi.mock('@hooks', async (importOriginal) => {
     useCalendarData: () => {
       return { notesByOccurrenceId: {} };
     },
+    useOccurrenceDetails: () => {
+      return occurrenceDetails.current;
+    },
     useOccurrenceToEdit: () => {
       return React.useSyncExternalStore(
         editedOccurrence.subscribe,
@@ -75,28 +82,79 @@ const showOccurrence = (next: Occurrence) => {
   });
 };
 
+const metricValue = {
+  createdAt: '2026-10-20T08:00:00.000Z',
+  habitMetricId: 'metric-1',
+  id: 'value-1',
+  updatedAt: null,
+  value: { numericValue: 1 },
+};
+
+const renderContainer = () => {
+  const Stub = createRoutesStub([
+    { Component: OccurrenceUpdateFormContainer, path: '/' },
+  ]);
+
+  render(<Stub />);
+};
+
 describe(OccurrenceUpdateFormContainer.name, () => {
-  it('keeps the draft source when only the photos change', async () => {
+  beforeEach(() => {
+    formViewProps.mockClear();
+    occurrenceDetails.current = {
+      hasFailed: false,
+      detailsById: {
+        'occurrence-1': { metricValues: [metricValue], stockUsages: [] },
+      },
+    };
+  });
+
+  it('edits the occurrence with its metric values and stock usages', async () => {
     const original = occurrence('occurrence-1', ['a.jpg', 'b.jpg']);
     showOccurrence(original);
-
-    const Stub = createRoutesStub([
-      { Component: OccurrenceUpdateFormContainer, path: '/' },
-    ]);
-    render(<Stub />);
+    renderContainer();
 
     await waitFor(() => {
-      expect(lastProps()?.occurrenceToEdit).toBe(original);
+      expect(lastProps()?.occurrenceToEdit).toEqual({
+        ...original,
+        metricValues: [metricValue],
+        stockUsages: [],
+      });
     });
+  });
+
+  it('keeps the draft source when only the photos change', async () => {
+    showOccurrence(occurrence('occurrence-1', ['a.jpg', 'b.jpg']));
+    renderContainer();
+
+    await waitFor(() => {
+      expect(lastProps()?.occurrenceToEdit).toBeDefined();
+    });
+
+    const draftSource = lastProps().occurrenceToEdit;
 
     showOccurrence(occurrence('occurrence-1', ['b.jpg']));
 
-    expect(lastProps().occurrenceToEdit).toBe(original);
+    expect(lastProps().occurrenceToEdit).toBe(draftSource);
     expect(lastProps().photoPaths).toEqual(['b.jpg']);
 
-    const next = occurrence('occurrence-2', []);
-    showOccurrence(next);
+    showOccurrence(occurrence('occurrence-2', []));
 
-    expect(lastProps().occurrenceToEdit).toBe(next);
+    expect(lastProps().occurrenceToEdit).toMatchObject({
+      id: 'occurrence-2',
+      metricValues: [],
+      stockUsages: [],
+    });
+  });
+
+  it('shows a message instead of the form when the details failed to load', async () => {
+    occurrenceDetails.current = { detailsById: {}, hasFailed: true };
+    showOccurrence(occurrence('occurrence-1', []));
+    renderContainer();
+
+    expect(
+      await screen.findByText(/couldn't load this entry's metrics/)
+    ).toBeInTheDocument();
+    expect(formViewProps).not.toHaveBeenCalled();
   });
 });

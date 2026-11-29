@@ -6,7 +6,12 @@ import { useDateFormatter } from 'react-aria';
 import { href } from 'react-router';
 
 import { CustomButton } from '@components';
-import { useHabits, useCalendarData, useActionFetcher } from '@hooks';
+import {
+  useHabits,
+  useCalendarData,
+  useActionFetcher,
+  useOccurrenceDetails,
+} from '@hooks';
 import type {
   Habit,
   Occurrence,
@@ -122,6 +127,10 @@ const OccurrenceListItem = ({
 }: OccurrenceListItemProps) => {
   const { notesByOccurrenceId: notes } = useCalendarData();
   const habits = useHabits();
+  const { detailsById } = useOccurrenceDetails();
+  const metricValues = detailsById[occurrence.id]?.metricValues;
+  const stockUsages = detailsById[occurrence.id]?.stockUsages;
+  const metricDefinitions = habits[occurrence.habitId]?.metricDefinitions;
   const stocksById = React.useMemo(() => {
     const habit = habits[occurrence.habitId];
 
@@ -171,8 +180,8 @@ const OccurrenceListItem = ({
   };
 
   const metricChips = React.useMemo(() => {
-    const definitions = occurrence.habit.metricDefinitions;
-    const values = occurrence.metricValues;
+    const definitions = metricDefinitions ?? [];
+    const values = metricValues ?? [];
 
     if (definitions.length === 0 || values.length === 0) {
       return [];
@@ -194,7 +203,7 @@ const OccurrenceListItem = ({
           label: `${d.name}: ${formatMetricValue(d, valuesByMetricId.get(d.id))}`,
         };
       });
-  }, [occurrence.habit.metricDefinitions, occurrence.metricValues]);
+  }, [metricDefinitions, metricValues]);
 
   const occurrenceNote = React.useMemo(() => {
     return notes[occurrence.id];
@@ -205,7 +214,7 @@ const OccurrenceListItem = ({
   }, [occurrence.cost, occurrence.currency]);
 
   const usedStockItems = React.useMemo(() => {
-    return occurrence.stockUsages
+    return (stockUsages ?? [])
       .map((usage) => {
         const stock = stocksById.get(usage.habitStockId);
 
@@ -222,10 +231,10 @@ const OccurrenceListItem = ({
       .filter((entry) => {
         return entry !== null;
       });
-  }, [occurrence.stockUsages, stocksById]);
+  }, [stockUsages, stocksById]);
 
   const depletedStockCosts = React.useMemo(() => {
-    return occurrence.stockUsages
+    return (stockUsages ?? [])
       .map((usage) => {
         const stock = stocksById.get(usage.habitStockId);
 
@@ -248,7 +257,7 @@ const OccurrenceListItem = ({
       .filter((entry) => {
         return entry !== null;
       });
-  }, [occurrence.stockUsages, stocksById]);
+  }, [stockUsages, stocksById]);
 
   return (
     <li

@@ -185,7 +185,7 @@ The store is created once at module level with `create`. Zustand's SSR guidance 
   - Its `shouldRevalidate` also re-runs on any path change, and an `ErrorBoundary` keeps a calendar load failure inside the app shell.
   - This fixes an old bug: the day and week views without date params never pushed a range, so they never loaded data.
 - **Calendar data.** The range caches moved out of the slices into `src/services/calendar-data.service.ts`.
-  - `loadCalendarData(range)` loads occurrences and notes through the caches and prefetches the sibling ranges.
+  - `loadCalendarData(range)` loads occurrences and notes through the caches. It used to prefetch the sibling ranges too; that was removed (see "Calendar load timeouts" under known issues).
   - `createCalendarData` returns `occurrences`, `occurrencesByDate`, `periodNotes`/`dayNotes`/`weekNotes`/`monthNotes` and `notesByOccurrenceId`, computed once per load.
   - `request.signal` is not passed down, because cached requests are shared with prefetches.
 - **Hooks.**
@@ -598,6 +598,23 @@ The app layout still server-renders only its `HydrateFallback` (§1, server load
       - `anon` gets "permission denied" for all four.
     - **Not verified:** a run in a real browser.
 
+- **Instant navigation.** A click should open the next page at once and stream its data into it, instead of waiting for the loaders.
+  - Done, uncommitted on `main` (2026-11-29).
+  - **Why:** a navigation only commits once every loader on the next page has returned, so each click waited for a Vercel function (cold starts took up to 6 s in the production logs) and its Supabase queries.
+  - **As built:**
+    - **`streamData`/`streamResolvedData`/`useStreamedValue`/`useIsStreamingData`** (`src/utils/streamed-data.ts`). `streamData` marks a promise with the `status`/`value`/`reason` fields React writes on the promises it reads, so `React.use()` returns a settled one without suspending, and counts the pending ones. `GlobalProgressBar` stays visible while any of them is pending, so it still shows that data is on its way after the navigation itself has finished.
+    - **Page routes.** Habits, habit details, notes and settings each add a `clientLoader` that calls `serverLoader()` without awaiting it and returns its data as a streamed promise (`habitsStats`, `habit`, `page`, `connectedIdentities`). Their server `loader`s return the same promises un-awaited, so the first document load and client navigations share one shape. Each page reads it with `React.use()` inside a `<Suspense>` boundary: `ContentSkeleton` for a habit, `InfinityLoader` for notes, a `Spinner` for the connected accounts. The habit details boundary is keyed by `habitId`, so moving from one habit to another shows the skeleton instead of holding the previous habit.
+    - **Habit not found** is now a `null` habit rendered inline, because a 404 can no longer be thrown from the loader.
+    - **Calendar.** The `clientLoader` returns `{ calendarData, occurrenceDetails, rangeKey }` without awaiting them. A range the browser range cache already holds is returned settled (`getCachedCalendarData`, `getCachedOccurrenceDetails`), so it renders with its entries at once. `useCalendarData()` reads `calendarData` with `useStreamedValue`, so the grid renders empty and the entries fill in. It doesn't suspend.
+      - **Reloading the range on screen** (after a write) awaits `calendarData` in the `clientLoader`. Otherwise the pending writes would drop out of `useFetchers()` before the new entries arrived, and the entry would vanish and come back.
+      - **Keyed boundaries.** A navigation renders in a transition, and React keeps an already visible `<Suspense>` boundary on its old content until a new promise inside it resolves. The period summary's and the occurrence drawer's boundaries are keyed by `useCalendarRangeKey()`, so a new range shows their spinners. Without the key, the whole calendar stayed on the previous month until the metric details arrived.
+    - **Trade-offs:**
+      - React Router leaves routes with a `clientLoader` out of the `.data` link prefetch, so hovering Habits, Notes, a habit or the user menu now only preloads modules. The prefetch cache header in `supabaseMiddleware` no longer has a page request to serve.
+      - A fast load flashes its skeleton briefly.
+      - `useCalendarData()` returns empty data while a new range loads, so code that reads it can't tell "loading" from "no entries".
+  - **Tests** cover the helpers, each page's streamed loader data, the habit details `clientLoader`, the calendar opening a new range without waiting and waiting on a reload of the range on screen, and `useCalendarData()` staying empty until a streamed range arrives.
+  - **Verified in the browser** against the dev server, with every Supabase and `.data` request delayed by 2 s: the next month, Habits, Notes, Settings and a habit's page each opened within about 0.3–0.4 s with their skeletons and the progress bar, and their data filled in afterwards. Writes weren't exercised, because that dev server uses the production database.
+
 ### 5. Move the remaining UI state to the URL and cookies
 
 - **Drawers → search params.** `?log=YYYY-MM-DD`, `?entry=<id>` and `?note=day:YYYY-MM-DD`: the back button closes a drawer, links can be shared, and the drawer survives a reload. This removes `occurrenceDrawer`/`noteDrawer` from Zustand.
@@ -640,4 +657,8 @@ The app layout still server-renders only its `HydrateFallback` (§1, server load
     - A trait creation revalidates `_routes=app`. The next navigation skips it again.
     - A navigation started right after a write still fetches `_routes=app`, and both new traits appear.
   - **Also found:** a browser holding the session cookie of a deleted user stayed on the app-shell skeleton on every page, until the cookie was removed.
+- ~~Calendar pages timed out (Vercel `FUNCTION_INVOCATION_TIMEOUT` after 10 s, Supabase `canceling statement due to statement timeout`).~~ Fixed:
+  - **Cause.** The occurrence query itself took about 60 ms (249 rows for a month, all embeds by index). The database instance was starved: trivial statements such as the pooler's `pgbouncer.get_auth` and PostgREST's `set_config` took up to 7 s, and sign-ins timed out too. Every calendar load added six queries (the range plus both sibling prefetches, each twice the range's length), and table statistics were weeks old.
+  - **Changes.** The sibling-range prefetch is gone. The calendar select keeps the occurrence row with the habit's name, icon and trait, and drops metric definitions (read from the habits), metric values and stock usages. Those load in the browser after the calendar (`listOccurrenceDetails`, `useOccurrenceDetails`, see [METRICS.md](METRICS.md#data-loading-and-mutations)). The root route sets Vercel's `maxDuration` to 30 s. `ANALYZE` was run on the public tables.
+  - **Still open.** Move the Supabase project off the smallest compute tier, which is the actual bottleneck.
 - ~~After a successful login the user lands on `/calendar`, which redirects once more through the calendar layout loader to `/calendar/month`.~~ Fixed with server loaders: sign-ins and the landing page's links go straight to `/calendar/month`.

@@ -38,9 +38,9 @@ import {
 import { useHabits, useTextField } from '@hooks';
 import type {
   Habit,
-  Occurrence,
   MetricValue,
   OccurrenceFormValues,
+  OccurrenceWithDetails,
 } from '@models';
 import { StorageBuckets } from '@models';
 import { getPublicUrl, getLatestHabitOccurrence } from '@services';
@@ -56,7 +56,7 @@ type OccurrenceFormViewProps = {
   habits: Record<string, Habit>;
   isSaving: boolean;
   occurrenceNote?: { content: string; id: string };
-  occurrenceToEdit?: Occurrence;
+  occurrenceToEdit?: OccurrenceWithDetails;
   photoPaths?: string[] | null;
   onClose: () => void;
   onPhotoDelete?: (path: string) => void;
@@ -170,7 +170,7 @@ const OccurrenceFormView = ({
 
   const metricDefinitions = React.useMemo(() => {
     if (occurrenceToEdit) {
-      return occurrenceToEdit.habit.metricDefinitions;
+      return habits[occurrenceToEdit.habitId]?.metricDefinitions ?? [];
     }
 
     if (selectedHabitId && habits[selectedHabitId]) {

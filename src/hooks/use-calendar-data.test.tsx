@@ -1,12 +1,19 @@
 import { CalendarDateTime } from '@internationalized/date';
-import { screen, render, waitFor, fireEvent } from '@testing-library/react';
+import {
+  act,
+  screen,
+  render,
+  waitFor,
+  fireEvent,
+} from '@testing-library/react';
 import React from 'react';
 import { Outlet, useFetcher, createRoutesStub } from 'react-router';
 import { it, expect, describe } from 'vitest';
 
 import type { ActionResult, OccurrenceSubmission } from '@models';
-import { createCalendarData } from '@services';
-import { makeTestHabit } from '@tests';
+import { type CalendarData, createCalendarData } from '@services';
+import { makeTestHabit, makeTestOccurrence } from '@tests';
+import { streamData, streamResolvedData } from '@utils';
 
 import useCalendarData from './use-calendar-data';
 
@@ -72,14 +79,18 @@ const renderCalendar = (result: Promise<ActionResult>) => {
           Component: Outlet,
           id: 'calendar',
           loader: () => {
-            return createCalendarData(
-              [],
-              [],
-              [
-                new CalendarDateTime(2026, 10, 19),
-                new CalendarDateTime(2026, 10, 25, 23, 59, 59, 999),
-              ]
-            );
+            return {
+              calendarData: streamResolvedData(
+                createCalendarData(
+                  [],
+                  [],
+                  [
+                    new CalendarDateTime(2026, 10, 19),
+                    new CalendarDateTime(2026, 10, 25, 23, 59, 59, 999),
+                  ]
+                )
+              ),
+            };
           },
         },
         {
@@ -96,6 +107,51 @@ const renderCalendar = (result: Promise<ActionResult>) => {
 };
 
 describe(useCalendarData.name, () => {
+  it('stays empty until a streamed range arrives', async () => {
+    let resolveRange = (_data: CalendarData) => {};
+
+    const calendarData = streamData(
+      new Promise<CalendarData>((resolve) => {
+        resolveRange = resolve;
+      })
+    );
+
+    const Count = () => {
+      return <p>{useCalendarData().occurrences.length} entries</p>;
+    };
+
+    const Stub = createRoutesStub([
+      {
+        children: [{ Component: Count, path: '/' }],
+        Component: Outlet,
+        id: 'calendar',
+        loader: () => {
+          return { calendarData };
+        },
+      },
+    ]);
+
+    render(<Stub initialEntries={['/']} />);
+
+    expect(await screen.findByText('0 entries')).toBeTruthy();
+
+    await act(async () => {
+      resolveRange({
+        ...createCalendarData(
+          [],
+          [],
+          [
+            new CalendarDateTime(2026, 10, 19),
+            new CalendarDateTime(2026, 10, 25, 23, 59, 59, 999),
+          ]
+        ),
+        occurrences: [makeTestOccurrence()],
+      });
+    });
+
+    expect(screen.getByText('1 entries')).toBeTruthy();
+  });
+
   it('shows a logged entry while its save is pending', async () => {
     renderCalendar(new Promise(() => {}));
 

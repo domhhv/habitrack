@@ -8,6 +8,12 @@ import type { Route } from './+types/root';
 import './index.css';
 import Providers from './Providers';
 
+/**
+ * Vercel function settings, read at build time by the `@vercel/react-router` preset. Every route
+ * inherits them from the root.
+ */
+export const config = { maxDuration: 30 };
+
 export const links: Route.LinksFunction = () => {
   const manifest = { href: '/site.webmanifest', rel: 'manifest' };
 

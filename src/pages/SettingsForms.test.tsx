@@ -3,6 +3,8 @@ import React from 'react';
 import { Outlet, createRoutesStub } from 'react-router';
 import { it, vi, expect, describe, beforeAll } from 'vitest';
 
+import { streamResolvedData } from '@utils';
+
 import SettingsPage from './SettingsPage';
 
 const profile = {
@@ -41,7 +43,12 @@ const renderSettings = (result: unknown = { ok: true, toasts: [] }) => {
             return (
               <SettingsPage
                 {...(props as React.ComponentProps<typeof SettingsPage>)}
-                loaderData={{ identities: [], identitiesError: null }}
+                loaderData={{
+                  connectedIdentities: streamResolvedData({
+                    identities: [],
+                    loadError: null,
+                  }),
+                }}
               />
             );
           },

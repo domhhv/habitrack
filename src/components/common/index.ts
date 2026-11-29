@@ -1,6 +1,7 @@
 export { default as ActionForm } from './ActionForm';
 export { default as AppShellSkeleton } from './AppShellSkeleton';
 export { default as ConfirmationDialog } from './ConfirmationDialog';
+export { default as ContentSkeleton } from './ContentSkeleton';
 export { default as CustomButton } from './CustomButton';
 export { default as CustomKbd } from './CustomKbd';
 export { default as GlobalProgressBar } from './GlobalProgressBar';
