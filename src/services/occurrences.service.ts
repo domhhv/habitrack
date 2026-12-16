@@ -18,7 +18,7 @@ import { deleteFile } from './storage.service';
 
 const OCCURRENCE_SELECT = `
   *,
-  habit:habits(name, icon_path, trait:traits(id, name, color))
+  habit:habits(name, icon_path, trait, color)
 `;
 
 const OCCURRENCE_DETAILS_SELECT = `

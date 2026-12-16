@@ -93,7 +93,7 @@ const CalendarPeriodSummaryList = ({
         </p>
       )}
       {occurrenceSummary.map(
-        ({ costByCurrency, count, habitId, iconPath, name, traitColor }) => {
+        ({ color, costByCurrency, count, habitId, iconPath, name }) => {
           const totals = metricTotals[habitId];
           const costEntries = Object.entries(costByCurrency);
           const stockCosts = stockCostsByHabit[habitId];
@@ -108,7 +108,7 @@ const CalendarPeriodSummaryList = ({
                 <img
                   alt={name}
                   className="h-4 w-4"
-                  style={{ borderColor: traitColor }}
+                  style={{ borderColor: color }}
                   src={getPublicUrl(StorageBuckets.HABIT_ICONS, iconPath)}
                 />
                 <span>

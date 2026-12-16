@@ -16,15 +16,11 @@ const makeTestOccurrence = (override: Partial<Occurrence> = {}): Occurrence => {
     updatedAt: null,
     userId: crypto.randomUUID(),
     habit: {
+      color: '#64748b',
       iconPath: 'default.png',
       name: 'Test Habit Name',
+      trait: 'Test Trait Name',
       ...(override.habit || {}),
-      trait: {
-        color: '#000000',
-        id: override.habit?.trait?.id || crypto.randomUUID(),
-        name: 'Test Trait Name',
-        ...(override.habit?.trait || {}),
-      },
     },
     ...override,
   };

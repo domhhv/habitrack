@@ -17,7 +17,6 @@ import {
   listHabits,
   getProfile,
   getSession,
-  listTraits,
   getSessionUser,
   rememberCalendarFirstDayOfWeek,
 } from '@services';
@@ -60,18 +59,13 @@ export const middleware: Route.MiddlewareFunction[] = [
 const loadAppData = async (context: Readonly<RouterContextProvider>) => {
   const supabase = context.get(supabaseContext);
   const user = context.get(userContext);
-  const [profile, habits, traits] = user
-    ? await Promise.all([
-        context.get(profileContext)(),
-        listHabits(supabase),
-        listTraits(supabase),
-      ])
-    : [null, [], []];
+  const [profile, habits] = user
+    ? await Promise.all([context.get(profileContext)(), listHabits(supabase)])
+    : [null, []];
 
   return {
     habits: keyBy(habits, 'id'),
     profile,
-    traits: keyBy(traits, 'id'),
     user,
   };
 };

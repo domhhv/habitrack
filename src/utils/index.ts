@@ -20,6 +20,7 @@ export { default as getFormText } from './get-form-text';
 export { default as getHabitFieldErrors } from './get-habit-field-errors';
 export { default as getReadableTextColor } from './get-readable-text-color';
 export { default as getSafeRedirectPath } from './get-safe-redirect-path';
+export * from './habit-traits';
 export { default as initializeTheme } from './initialize-theme';
 export * from './metric-value';
 export { default as noop } from './noop';

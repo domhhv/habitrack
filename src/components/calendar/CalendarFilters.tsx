@@ -13,14 +13,13 @@ import groupBy from 'lodash.groupby';
 import React from 'react';
 
 import { TraitChip } from '@components';
-import { useUser, useHabits, useTraits, useScreenWidth } from '@hooks';
+import { useUser, useHabits, useScreenWidth } from '@hooks';
 import { StorageBuckets } from '@models';
 import { getPublicUrl } from '@services';
 import { useCalendarFilters, useCalendarFiltersChange } from '@stores';
 
 const CalendarFilters = () => {
   const habits = useHabits();
-  const traits = useTraits();
   const filters = useCalendarFilters();
   const user = useUser();
   const { isDesktop } = useScreenWidth();
@@ -32,9 +31,17 @@ const CalendarFilters = () => {
     return Object.keys(habits);
   }, [habits]);
 
-  const traitIds = React.useMemo(() => {
-    return Object.keys(traits);
-  }, [traits]);
+  const traits = React.useMemo(() => {
+    return [
+      ...new Set(
+        Object.values(habits).flatMap(({ trait }) => {
+          return trait ? [trait] : [];
+        })
+      ),
+    ].sort((a, b) => {
+      return a.localeCompare(b);
+    });
+  }, [habits]);
 
   const selectedHabitIds = React.useMemo(() => {
     return habitIds.filter((id) => {
@@ -42,18 +49,18 @@ const CalendarFilters = () => {
     });
   }, [habitIds, filters.hiddenHabitIds]);
 
-  const selectedTraitIds = React.useMemo(() => {
-    return traitIds.filter((id) => {
-      return !filters.hiddenTraitIds.includes(id);
+  const selectedTraits = React.useMemo(() => {
+    return traits.filter((trait) => {
+      return !filters.hiddenTraits.includes(trait);
     });
-  }, [traitIds, filters.hiddenTraitIds]);
+  }, [traits, filters.hiddenTraits]);
 
   const areAllHabitsSelected = selectedHabitIds.length === habitIds.length;
-  const areAllTraitsSelected = selectedTraitIds.length === traitIds.length;
+  const areAllTraitsSelected = selectedTraits.length === traits.length;
 
-  const habitsByTraitName = React.useMemo(() => {
+  const habitsByTrait = React.useMemo(() => {
     return groupBy(Object.values(habits), (habit) => {
-      return habit.trait?.name || 'Unknown';
+      return habit.trait || 'No trait';
     });
   }, [habits]);
 
@@ -77,12 +84,12 @@ const CalendarFilters = () => {
 
     changeCalendarFilters({
       ...filters,
-      hiddenTraitIds: values.includes('toggle-all')
+      hiddenTraits: values.includes('toggle-all')
         ? areAllTraitsSelected
-          ? traitIds
+          ? traits
           : []
-        : traitIds.filter((id) => {
-            return !values.includes(id);
+        : traits.filter((trait) => {
+            return !values.includes(trait);
           }),
     });
   };
@@ -183,7 +190,7 @@ const CalendarFilters = () => {
                 </Checkbox>
               </ListBox.Item>
             )}
-            {Object.entries(habitsByTraitName).map(
+            {Object.entries(habitsByTrait).map(
               ([traitName, traitHabits], index, array) => {
                 if (!traitHabits?.length) {
                   return null;
@@ -226,13 +233,11 @@ const CalendarFilters = () => {
           </ListBox>
         </Select.Popover>
       </Select>
-      {Object.values(habits).some((habit) => {
-        return habit.trait;
-      }) && (
+      {traits.length > 0 && (
         <Select
           fullWidth
           variant="secondary"
-          value={selectedTraitIds}
+          value={selectedTraits}
           selectionMode="multiple"
           placeholder="Filter by traits"
           onChange={handleTraitsFilterChange}
@@ -250,20 +255,11 @@ const CalendarFilters = () => {
                 return (
                   <>
                     {state.selectedItems.map(({ key }) => {
-                      if (typeof key !== 'string' || !traits[key]) {
+                      if (typeof key !== 'string') {
                         return null;
                       }
 
-                      const { color, id, name } = traits[key];
-
-                      return (
-                        <TraitChip
-                          key={id}
-                          color="accent"
-                          variant="soft"
-                          trait={{ color, name }}
-                        />
-                      );
+                      return <TraitChip key={key} trait={key} variant="soft" />;
                     })}
                   </>
                 );
@@ -273,7 +269,7 @@ const CalendarFilters = () => {
           </Select.Trigger>
           <Select.Popover>
             <ListBox>
-              {!!Object.keys(traits).length && (
+              {traits.length > 0 && (
                 <ListBox.Item
                   id="toggle-all"
                   className="mb-0.5"
@@ -283,7 +279,7 @@ const CalendarFilters = () => {
                     variant="secondary"
                     isSelected={areAllTraitsSelected}
                     isIndeterminate={
-                      !areAllTraitsSelected && selectedTraitIds.length > 0
+                      !areAllTraitsSelected && selectedTraits.length > 0
                     }
                   >
                     <Checkbox.Content>
@@ -299,14 +295,10 @@ const CalendarFilters = () => {
               )}
               <ListBox.Section>
                 <Header>Filter by traits</Header>
-                {Object.values(traits).map((trait) => {
+                {traits.map((trait) => {
                   return (
-                    <ListBox.Item
-                      id={trait.id}
-                      key={trait.id}
-                      textValue={trait.name}
-                    >
-                      {trait.name}
+                    <ListBox.Item id={trait} key={trait} textValue={trait}>
+                      {trait}
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
                   );

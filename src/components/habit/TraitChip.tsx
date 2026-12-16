@@ -2,19 +2,17 @@ import type { ChipVariants } from '@heroui/react';
 import { cn, Chip } from '@heroui/react';
 import React from 'react';
 
-import type { Trait } from '@models';
-
 type TraitChipProps = {
   className?: string;
-  color?: ChipVariants['color'];
+  color?: string;
   size?: ChipVariants['size'];
-  trait: Pick<Trait, 'name' | 'color'> | null;
+  trait: string | null;
   variant?: ChipVariants['variant'];
 };
 
 const TraitChip = ({
   className,
-  color = 'default',
+  color,
   size = 'sm',
   trait,
   variant = 'secondary',
@@ -22,19 +20,19 @@ const TraitChip = ({
   return (
     <Chip
       size={size}
-      color={color}
+      color="default"
       variant={variant}
       className={cn('h-5 border', className)}
     >
       <div className="flex items-center gap-1 font-semibold">
-        <span
-          role="habit-trait-chip-color-indicator"
-          className="mr-0.5 inline-block h-1 w-1 rounded-full"
-          style={{
-            backgroundColor: trait?.color || 'black',
-          }}
-        />
-        <p role="habit-trait-chip-name">{trait?.name || 'No trait'}</p>
+        {color && (
+          <span
+            style={{ backgroundColor: color }}
+            role="habit-trait-chip-color-indicator"
+            className="mr-0.5 inline-block h-1 w-1 rounded-full"
+          />
+        )}
+        <p role="habit-trait-chip-name">{trait || 'No trait'}</p>
       </div>
     </Chip>
   );

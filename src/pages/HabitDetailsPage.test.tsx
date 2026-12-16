@@ -166,12 +166,36 @@ describe('HabitDetailsPage action', () => {
   });
 
   it('clears a blank description and an unset trait', async () => {
-    await submit({ description: '  ', intent: 'update-habit', traitId: '' });
+    await submit({ description: '  ', intent: 'update-habit', trait: ' ' });
 
     expect(patchHabit).toHaveBeenCalledWith(testSupabaseClient, 'habit-1', {
       description: null,
-      traitId: null,
+      trait: null,
     });
+  });
+
+  it('saves a trimmed trait and a lowercased color', async () => {
+    await submit({ color: '#DC2626', intent: 'update-habit', trait: ' Bad ' });
+
+    expect(patchHabit).toHaveBeenCalledWith(testSupabaseClient, 'habit-1', {
+      color: '#dc2626',
+      trait: 'Bad',
+    });
+  });
+
+  it('returns field errors for an invalid color and a long trait', async () => {
+    await expect(
+      submit({ color: 'red', intent: 'update-habit', trait: 'x'.repeat(33) })
+    ).resolves.toMatchObject({
+      init: { status: 400 },
+      data: {
+        fieldErrors: {
+          color: 'Enter a color as 6 hex digits, e.g. 64748b',
+          trait: 'Keep it to 32 characters',
+        },
+      },
+    });
+    expect(patchHabit).not.toHaveBeenCalled();
   });
 
   it('returns field errors for a blank name and a long motivation', async () => {

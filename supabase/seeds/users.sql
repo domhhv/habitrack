@@ -144,7 +144,9 @@ INSERT INTO "public"."notes" ("user_id", "period_kind", "period_date", "content"
     WHERE "period_date" <= CURRENT_DATE
 );
 
-INSERT INTO "public"."habits" ("id", "user_id", "name", "description", "motivation", "icon_path", "trait_id") VALUES
+INSERT INTO "public"."habits" (
+    "id", "user_id", "name", "description", "motivation", "icon_path", "trait", "color"
+) VALUES
 (
     'aaaaaaaa-0000-0000-0000-000000000001',
     '11111111-1111-1111-1111-111111111111',
@@ -152,7 +154,8 @@ INSERT INTO "public"."habits" ("id", "user_id", "name", "description", "motivati
     NULL,
     NULL,
     NULL,
-    NULL
+    NULL,
+    DEFAULT
 ),
 (
     'aaaaaaaa-0000-0000-0000-000000000002',
@@ -161,10 +164,8 @@ INSERT INTO "public"."habits" ("id", "user_id", "name", "description", "motivati
     'Outdoor runs, mostly around the park',
     'Running clears my head and keeps me fit. I want to finish a half marathon this year.',
     'running.png',
-    (
-        SELECT "id" FROM "public"."traits"
-        WHERE "name" = 'Good' AND "user_id" IS NULL
-    )
+    'Good',
+    '#16a34a'
 ),
 (
     'aaaaaaaa-0000-0000-0000-000000000003',
@@ -173,7 +174,8 @@ INSERT INTO "public"."habits" ("id", "user_id", "name", "description", "motivati
     'Freshly ground coffee brewed at home',
     NULL,
     'coffee.png',
-    NULL
+    NULL,
+    '#d97706'
 ),
 (
     'aaaaaaaa-0000-0000-0000-000000000004',
@@ -182,10 +184,8 @@ INSERT INTO "public"."habits" ("id", "user_id", "name", "description", "motivati
     'Tracking pouches to slowly cut down',
     NULL,
     'nicotine-pouches.png',
-    (
-        SELECT "id" FROM "public"."traits"
-        WHERE "name" = 'Bad' AND "user_id" IS NULL
-    )
+    'Bad',
+    '#dc2626'
 );
 
 INSERT INTO "public"."habit_metrics" ("id", "user_id", "habit_id", "name", "type", "config", "sort_order") VALUES
