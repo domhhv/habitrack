@@ -8,12 +8,33 @@ ALTER TABLE "public"."habits"
   ADD COLUMN "color" text NOT NULL DEFAULT '#64748b'::text;
 
 /*
+ * habits.trait holds at most 32 characters. Stop instead of cutting a longer trait name, so no
+ * name is lost or merged with another; shorten those traits first, then run this again.
+ */
+DO $$
+DECLARE
+    "v_long_names" TEXT;
+BEGIN
+    SELECT STRING_AGG(DISTINCT BTRIM("t"."name"), ', ')
+    INTO "v_long_names"
+    FROM "public"."traits" AS "t"
+    JOIN "public"."habits" AS "h" ON "h"."trait_id" = "t"."id"
+    WHERE CHAR_LENGTH(BTRIM("t"."name")) > 32;
+
+    IF "v_long_names" IS NOT NULL THEN
+        RAISE EXCEPTION 'Trait names longer than 32 characters: %', "v_long_names"
+            USING HINT = 'Shorten these traits before dropping the traits table.';
+    END IF;
+END;
+$$;
+
+/*
  * Copy each habit's trait name and color before the traits table goes. The built-in traits
  * (no user_id) get the matching palette colors, custom traits keep a valid hex color.
  */
 UPDATE "public"."habits" AS "h"
 SET
-    "trait" = NULLIF(BTRIM(LEFT(BTRIM("t"."name"), 32)), ''),
+    "trait" = NULLIF(BTRIM("t"."name"), ''),
     "color" = CASE
         WHEN "t"."user_id" IS NULL AND LOWER("t"."name") = 'good' THEN '#16a34a'
         WHEN "t"."user_id" IS NULL AND LOWER("t"."name") = 'bad' THEN '#dc2626'

@@ -18,6 +18,10 @@ import { StorageBuckets } from '@models';
 import { getPublicUrl } from '@services';
 import { useCalendarFilters, useCalendarFiltersChange } from '@stores';
 
+const getTraitKey = (trait: string) => {
+  return `trait:${trait}`;
+};
+
 const CalendarFilters = () => {
   const habits = useHabits();
   const filters = useCalendarFilters();
@@ -89,7 +93,7 @@ const CalendarFilters = () => {
           ? traits
           : []
         : traits.filter((trait) => {
-            return !values.includes(trait);
+            return !values.includes(getTraitKey(trait));
           }),
     });
   };
@@ -237,10 +241,10 @@ const CalendarFilters = () => {
         <Select
           fullWidth
           variant="secondary"
-          value={selectedTraits}
           selectionMode="multiple"
           placeholder="Filter by traits"
           onChange={handleTraitsFilterChange}
+          value={selectedTraits.map(getTraitKey)}
           isOpen={traitsFilterSelectState.isOpen}
           onOpenChange={traitsFilterSelectState.setOpen}
         >
@@ -254,12 +258,10 @@ const CalendarFilters = () => {
 
                 return (
                   <>
-                    {state.selectedItems.map(({ key }) => {
-                      if (typeof key !== 'string') {
-                        return null;
-                      }
-
-                      return <TraitChip key={key} trait={key} variant="soft" />;
+                    {state.selectedItems.map(({ key, textValue }) => {
+                      return (
+                        <TraitChip key={key} variant="soft" trait={textValue} />
+                      );
                     })}
                   </>
                 );
@@ -297,7 +299,11 @@ const CalendarFilters = () => {
                 <Header>Filter by traits</Header>
                 {traits.map((trait) => {
                   return (
-                    <ListBox.Item id={trait} key={trait} textValue={trait}>
+                    <ListBox.Item
+                      key={trait}
+                      textValue={trait}
+                      id={getTraitKey(trait)}
+                    >
                       {trait}
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
