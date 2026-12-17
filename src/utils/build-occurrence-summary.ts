@@ -22,13 +22,13 @@ const buildOccurrenceSummary = (
     }
 
     return {
+      color: first.habit.color,
       costByCurrency,
       count: habitOccurrences.length,
       habitId,
       iconPath: first.habit.iconPath,
       name: first.habit.name,
       occurrences: habitOccurrences,
-      traitColor: first.habit.trait?.color || 'black',
     };
   });
 };

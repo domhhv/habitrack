@@ -162,12 +162,10 @@ export type CalendarData = ReturnType<typeof createCalendarData>;
 
 const toOccurrenceHabit = (habit: Habit): Occurrence['habit'] => {
   return {
+    color: habit.color,
     iconPath: habit.iconPath,
     name: habit.name,
-    trait:
-      habit.trait && habit.traitId
-        ? { ...habit.trait, id: habit.traitId }
-        : null,
+    trait: habit.trait,
   };
 };
 

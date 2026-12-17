@@ -11,7 +11,7 @@ import HabitDetails from './HabitDetails';
 vi.mock('@hooks', async (importOriginal) => {
   return {
     ...(await importOriginal<object>()),
-    useTraits: vi.fn().mockReturnValue({}),
+    useTraits: vi.fn().mockReturnValue(['Good', 'Neutral', 'Bad']),
     useUser: vi.fn().mockReturnValue({ id: 'user-1' }),
   };
 });

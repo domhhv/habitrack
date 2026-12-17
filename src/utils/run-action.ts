@@ -13,7 +13,6 @@ type EntityNoun =
   | 'note'
   | 'occurrence'
   | 'stock'
-  | 'trait'
   | 'account'
   | 'photo'
   | 'metric-value'

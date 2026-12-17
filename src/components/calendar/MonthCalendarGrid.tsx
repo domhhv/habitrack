@@ -222,8 +222,8 @@ const MonthCalendarGrid = ({ state }: MonthCalendarGridProps) => {
                                 o.occurredAt.compare(startDate) >= 0 &&
                                 o.occurredAt.compare(endDate) <= 0 &&
                                 !filters.hiddenHabitIds.includes(o.habitId) &&
-                                !filters.hiddenTraitIds.includes(
-                                  o.habit.trait?.id || ''
+                                !filters.hiddenTraits.includes(
+                                  o.habit.trait || ''
                                 )
                               );
                             }

@@ -97,10 +97,9 @@ const METRIC_VALUE_SHAPES =
   "definition's `config` (JSONB) holds type-specific settings (units, min/max, " +
   'options, labels, etc.).';
 
-const HABIT_INCLUDES = ['trait', 'metrics', 'stocks'] as const;
+const HABIT_INCLUDES = ['metrics', 'stocks'] as const;
 
 const HABIT_JOINS: Record<string, string> = {
-  trait: 'trait:traits(id, name, color)',
   metrics:
     'metric_definitions:habit_metrics(id, name, type, config, sort_order, is_required)',
   stocks:
@@ -110,22 +109,24 @@ const HABIT_JOINS: Record<string, string> = {
 mcp.tool('list_habits', {
   description:
     "List the authenticated user's habits. By default returns the core habit " +
-    'fields; pass `include` to embed the trait, metric definitions, and/or ' +
-    'stocks (with their metric defaults). ' +
+    'fields, including `trait` (free text the user picks, e.g. "Good" or ' +
+    '"Bad"; group by it to compare habits) and `color` (hex, used on the ' +
+    'calendar); pass `include` to embed metric definitions and/or stocks ' +
+    '(with their metric defaults). ' +
     METRIC_VALUE_SHAPES,
   inputSchema: z.object({
     include: z
       .array(z.enum(HABIT_INCLUDES))
       .default([])
       .describe(
-        'Embedded resources to fetch: "trait", "metrics", "stocks". Omit for the lean row.'
+        'Embedded resources to fetch: "metrics", "stocks". Omit for the lean row.'
       ),
   }),
   handler: async (args: { include: string[] }, ctx: Ctx) => {
     const supabase = userClient(userFromContext(ctx));
 
     const select = buildSelect(
-      'id, name, description, icon_path',
+      'id, name, description, icon_path, trait, color',
       args.include,
       HABIT_JOINS
     );
@@ -147,7 +148,7 @@ const OCCURRENCE_INCLUDES = ['habit', 'metrics', 'stock_usages'] as const;
 
 const OCCURRENCE_JOINS: Record<string, string> = {
   habit:
-    'habit:habits(id, name, icon_path, trait:traits(id, name, color), metric_definitions:habit_metrics(id, name, type, config, sort_order, is_required))',
+    'habit:habits(id, name, icon_path, trait, color, metric_definitions:habit_metrics(id, name, type, config, sort_order, is_required))',
   metrics:
     'metric_values:occurrence_metric_values(id, habit_metric_id, value)',
   stock_usages:

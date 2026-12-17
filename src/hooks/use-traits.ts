@@ -1,11 +1,15 @@
-import type { Trait } from '@models';
+import React from 'react';
 
-import useAppLoaderData from './use-app-loader-data';
+import { collectTraits } from '@utils';
 
-const NO_TRAITS: Record<Trait['id'], Trait> = {};
+import useHabits from './use-habits';
 
 const useTraits = () => {
-  return useAppLoaderData()?.traits ?? NO_TRAITS;
+  const habits = useHabits();
+
+  return React.useMemo(() => {
+    return collectTraits(Object.values(habits));
+  }, [habits]);
 };
 
 export default useTraits;

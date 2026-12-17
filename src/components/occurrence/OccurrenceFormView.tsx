@@ -377,9 +377,9 @@ const OccurrenceFormView = ({
     [dayToLog, occurrenceToEdit?.occurredAt, hasSpecificTime, time, timeZone]
   );
 
-  const habitsByTraitName = React.useMemo(() => {
+  const habitsByTrait = React.useMemo(() => {
     return groupBy(Object.values(habits), (habit) => {
-      return habit.trait?.name || 'Unknown';
+      return habit.trait || 'No trait';
     });
   }, [habits]);
 
@@ -751,7 +751,7 @@ const OccurrenceFormView = ({
               onSelectionChange={handleHabitSelectionChange}
               selectedKeys={new Set(selectedHabitId ? [selectedHabitId] : [])}
             >
-              {Object.entries(habitsByTraitName).map(([traitName, habits]) => {
+              {Object.entries(habitsByTrait).map(([traitName, habits]) => {
                 if (!habits?.length) {
                   return null;
                 }

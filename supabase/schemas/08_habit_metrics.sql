@@ -143,12 +143,13 @@ AS $function$
 DECLARE
     "v_habit_id" UUID;
 BEGIN
-    INSERT INTO "public"."habits" ("user_id", "name", "description", "trait_id", "icon_path")
+    INSERT INTO "public"."habits" ("user_id", "name", "description", "trait", "color", "icon_path")
     VALUES (
         (SELECT "auth"."uid"()),
         "p_habit" ->> 'name',
         "p_habit" ->> 'description',
-        ("p_habit" ->> 'trait_id')::UUID,
+        "p_habit" ->> 'trait',
+        COALESCE("p_habit" ->> 'color', '#64748b'),
         "p_habit" ->> 'icon_path'
     )
     RETURNING "id" INTO "v_habit_id";

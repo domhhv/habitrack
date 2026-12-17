@@ -43,7 +43,7 @@ vi.mock('@hooks', async (importOriginal) => {
     useFileField: vi.fn().mockReturnValue([null, vi.fn(), vi.fn()]),
     useHabits: vi.fn(),
     useTextField: vi.fn().mockReturnValue(['', vi.fn(), vi.fn(), vi.fn()]),
-    useTraits: vi.fn().mockReturnValue({}),
+    useTraits: vi.fn().mockReturnValue(['Good', 'Neutral', 'Bad']),
     ThemeMode: {
       DARK: 'dark',
       LIGHT: 'light',

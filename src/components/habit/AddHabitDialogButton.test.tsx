@@ -8,7 +8,7 @@ import AddHabitDialogButton from './AddHabitDialogButton';
 vi.mock('@hooks', async (importOriginal) => {
   return {
     ...(await importOriginal<object>()),
-    useTraits: vi.fn().mockReturnValue({}),
+    useTraits: vi.fn().mockReturnValue(['Good', 'Neutral', 'Bad']),
     useUser: vi.fn().mockReturnValue({ id: 'user-1' }),
   };
 });
@@ -40,7 +40,7 @@ describe(AddHabitDialogButton.name, () => {
     expect(await findByText('running.png')).toBeInTheDocument();
   });
 
-  it('posts the habit fields, icon and metric definitions to the habits action', async () => {
+  it('posts the habit fields, icon and metric definitions to the habits action with the color of a built-in trait', async () => {
     const action = vi.fn();
     const Stub = createRoutesStub([
       {
@@ -69,6 +69,11 @@ describe(AddHabitDialogButton.name, () => {
     fireEvent.change(await screen.findByPlaceholderText('Enter habit name'), {
       target: { value: 'Running' },
     });
+    const traitInput = screen.getByPlaceholderText(
+      'Good, Bad or your own (optional)'
+    );
+    fireEvent.change(traitInput, { target: { value: 'bad' } });
+    fireEvent.blur(traitInput);
     fireEvent.change(await screen.findByRole('habit-icon-input'), {
       target: { files: [new File(['icon'], 'running.png')] },
     });
@@ -83,6 +88,8 @@ describe(AddHabitDialogButton.name, () => {
       ['intent', 'create-habit'],
       ['metricDefinitions', '[]'],
       ['name', 'Running'],
+      ['trait', 'Bad'],
+      ['color', 'dc2626'],
     ]) {
       expect(body).toContain(`name="${name}"\r\n\r\n${value}\r\n`);
     }

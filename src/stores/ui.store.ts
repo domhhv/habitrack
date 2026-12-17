@@ -25,7 +25,7 @@ export type ConfirmationOptions = {
 
 export type CalendarFilters = {
   hiddenHabitIds: string[];
-  hiddenTraitIds: string[];
+  hiddenTraits: string[];
   isShownOnMobile: boolean;
 };
 
@@ -105,7 +105,7 @@ export const createUiSlice: SliceCreator<keyof UiSlice> = (set) => {
     },
     calendarFilters: {
       hiddenHabitIds: [],
-      hiddenTraitIds: [],
+      hiddenTraits: [],
       isShownOnMobile: false,
     },
     confirmationActions: {

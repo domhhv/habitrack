@@ -16,7 +16,6 @@ import { parseHabitMetric, parseMetricValueHolder } from '@utils';
 
 const HABIT_SELECT = `
   *,
-  trait:traits(name, color),
   metric_definitions:habit_metrics(id, name, type, config, sort_order, is_required, created_at, updated_at),
   stocks:habit_stocks(
     *,
@@ -66,7 +65,7 @@ const transformHabit = ({
 
 export type HabitWithMetricsInsert = Pick<
   HabitsInsert,
-  'description' | 'iconPath' | 'name' | 'traitId'
+  'color' | 'description' | 'iconPath' | 'name' | 'trait'
 >;
 
 export const createHabitWithMetrics = async (

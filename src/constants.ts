@@ -16,7 +16,35 @@ export const HABIT_FIELD_LIMITS = {
   description: 100,
   motivation: 2000,
   name: 50,
+  trait: 32,
 } as const;
+
+export const DEFAULT_HABIT_COLOR = '#64748b';
+
+/**
+ * Habit colors for the calendar chips. Each keeps at least 3:1 contrast against both white and
+ * black, so the chips stay readable in both themes.
+ */
+export const HABIT_COLORS = [
+  DEFAULT_HABIT_COLOR,
+  '#dc2626',
+  '#ea580c',
+  '#d97706',
+  '#65a30d',
+  '#16a34a',
+  '#0d9488',
+  '#0284c7',
+  '#2563eb',
+  '#8b5cf6',
+  '#c026d3',
+  '#db2777',
+] as const;
+
+export const BUILT_IN_TRAITS = [
+  { color: '#16a34a', name: 'Good' },
+  { color: DEFAULT_HABIT_COLOR, name: 'Neutral' },
+  { color: '#dc2626', name: 'Bad' },
+] as const;
 
 export const MAX_FILE_SIZE_MB = {
   [StorageBuckets.HABIT_ICONS]: 0.1,

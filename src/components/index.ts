@@ -8,4 +8,3 @@ export * from './note';
 export * from './occurrence';
 export * from './sidebar';
 export * from './stock';
-export * from './trait';

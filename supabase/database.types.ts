@@ -543,23 +543,17 @@ isOneToOne: false
                   ]
                 },"habits": {
                   Row: {
-                    "created_at": string,"description": string | null,"icon_path": string | null,"id": string,"motivation": string | null,"name": string,"trait_id": string | null,"updated_at": string | null,"user_id": string
+                    "color": string,"created_at": string,"description": string | null,"icon_path": string | null,"id": string,"motivation": string | null,"name": string,"trait": string | null,"updated_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string | null,"icon_path"?: string | null,"id"?: string,"motivation"?: string | null,"name"?: string,"trait_id"?: string | null,"updated_at"?: string | null,"user_id": string
+                    "color"?: string,"created_at"?: string,"description"?: string | null,"icon_path"?: string | null,"id"?: string,"motivation"?: string | null,"name"?: string,"trait"?: string | null,"updated_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string | null,"icon_path"?: string | null,"id"?: string,"motivation"?: string | null,"name"?: string,"trait_id"?: string | null,"updated_at"?: string | null,"user_id"?: string
+                    "color"?: string,"created_at"?: string,"description"?: string | null,"icon_path"?: string | null,"id"?: string,"motivation"?: string | null,"name"?: string,"trait"?: string | null,"updated_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
-                    {
-      foreignKeyName: "habits_trait_id_fkey"
-      columns: ["trait_id"]
-isOneToOne: false
-      referencedRelation: "traits"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 },"notes": {
                   Row: {
@@ -663,20 +657,6 @@ isOneToOne: false
                   }
                   Update: {
                     "created_at"?: string,"default_currency"?: string,"email"?: string | null,"first_day_of_week"?: Database["public"]['Enums']["days_of_week"],"id"?: string,"name"?: string | null,"plan"?: Database["public"]['Enums']["user_plans"],"updated_at"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"traits": {
-                  Row: {
-                    "color": string,"created_at": string,"description": string | null,"id": string,"name": string,"updated_at": string | null,"user_id": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "color": string,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"updated_at"?: string | null,"user_id"?: string | null
-                  }
-                  Update: {
-                    "color"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     
