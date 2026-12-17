@@ -43,8 +43,9 @@ server.
 Read tools return a lean core row by default and accept an `include` array to
 embed related data only when asked — keeping default payloads small.
 
-- `list_habits` — the user's habits. `include`: `trait`, `metrics` (metric
-  definitions), `stocks` (with their metric defaults).
+- `list_habits` — the user's habits. The core row carries `trait` (free text,
+  e.g. "Good" or "Bad") and `color`. `include`: `metrics` (metric definitions),
+  `stocks` (with their metric defaults).
 - `list_occurrences` — occurrences, optional `habit_id` / `from` / `to` /
   `limit`. `include`: `habit` (with trait + metric definitions), `metrics`
   (recorded values), `stock_usages`. A recorded value's JSONB shape depends on

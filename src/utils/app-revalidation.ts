@@ -5,7 +5,7 @@ let loadedVersion = 0;
 
 /**
  * In framework mode, single fetch revalidates every loader on every navigation. The app layout's
- * data (profile, habits, traits) only changes through writes, so it reloads after a successful
+ * data (profile, habits) only changes through writes, so it reloads after a successful
  * submission until a load completes (which covers a navigation that interrupts that
  * revalidation), on `revalidate()` and same-URL navigations, but not on other navigations.
  */

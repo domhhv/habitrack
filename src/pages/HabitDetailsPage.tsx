@@ -39,6 +39,7 @@ import {
   waitForShownData,
   useShownLoaderKey,
   assertValidFields,
+  normalizeHabitColor,
   getHabitFieldErrors,
   buildHabitMetricDefinition,
 } from '@utils';
@@ -157,10 +158,14 @@ const updateHabit = async (
     habitUpdate.name = getFormText(formData, 'name');
   }
 
-  for (const field of ['description', 'motivation', 'traitId'] as const) {
+  for (const field of ['description', 'motivation', 'trait'] as const) {
     if (formData.has(field)) {
       habitUpdate[field] = getFormText(formData, field) || null;
     }
+  }
+
+  if (formData.has('color')) {
+    habitUpdate.color = normalizeHabitColor(getFormText(formData, 'color'));
   }
 
   await patchHabit(supabase, habitId, habitUpdate);

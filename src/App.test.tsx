@@ -3,7 +3,6 @@ import { it, vi, expect, describe, beforeEach } from 'vitest';
 import {
   listHabits,
   getProfile,
-  listTraits,
   getSessionUser,
   getKnownFirstDayOfWeek,
 } from '@services';
@@ -19,7 +18,6 @@ vi.mock('@services', async (importOriginal) => {
     getProfile: vi.fn(),
     getSessionUser: vi.fn(),
     listHabits: vi.fn(),
-    listTraits: vi.fn(),
   };
 });
 
@@ -75,12 +73,9 @@ describe('App loader', () => {
     vi.clearAllMocks();
   });
 
-  it('streams the profile, habits and traits keyed by id', async () => {
+  it('streams the profile and the habits keyed by id', async () => {
     vi.mocked(listHabits).mockResolvedValue([{ id: 'habit-1' }] as Awaited<
       ReturnType<typeof listHabits>
-    >);
-    vi.mocked(listTraits).mockResolvedValue([{ id: 'trait-1' }] as Awaited<
-      ReturnType<typeof listTraits>
     >);
     const args = makeRouteArgs<Route.LoaderArgs>(
       'https://habitrack.test/calendar/month',
@@ -95,7 +90,6 @@ describe('App loader', () => {
     await expect(appData).resolves.toEqual({
       habits: { 'habit-1': { id: 'habit-1' } },
       profile,
-      traits: { 'trait-1': { id: 'trait-1' } },
       user,
     });
   });
@@ -108,7 +102,6 @@ describe('App loader', () => {
     await expect(appData).resolves.toEqual({
       habits: {},
       profile: null,
-      traits: {},
       user: null,
     });
     expect(listHabits).not.toHaveBeenCalled();
@@ -117,7 +110,7 @@ describe('App loader', () => {
 
 describe('App clientLoader', () => {
   it("waits for the streamed data and remembers the user's first day of the week", async () => {
-    const appData = { habits: {}, profile, traits: {}, user };
+    const appData = { habits: {}, profile, user };
 
     await expect(
       clientLoader({

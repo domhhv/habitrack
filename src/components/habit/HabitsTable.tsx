@@ -174,7 +174,7 @@ const HabitsTable = ({ habitsStats }: HabitsTableProps) => {
                         )}
                       </Table.Cell>
                       <Table.Cell>
-                        <TraitChip trait={habit.trait} />
+                        <TraitChip trait={habit.trait} color={habit.color} />
                       </Table.Cell>
                       <Table.Cell>
                         {dateFormatter.format(new Date(habit.createdAt))}

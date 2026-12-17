@@ -11,7 +11,6 @@ import { useOccurrenceDrawerActions } from '@stores';
 import { getReadableTextColor } from '@utils';
 
 export type OccurrenceChipProps = {
-  colorOverride?: string;
   hasCounter?: boolean;
   hasMargin?: boolean;
   hasTooltip?: boolean;
@@ -22,7 +21,6 @@ export type OccurrenceChipProps = {
 };
 
 const OccurrenceChip = ({
-  colorOverride,
   hasCounter = true,
   hasMargin = true,
   hasTooltip = true,
@@ -35,8 +33,7 @@ const OccurrenceChip = ({
   const { openOccurrenceDrawer } = useOccurrenceDrawerActions();
   const [occurrence] = occurrences;
   const { habit, habitId } = occurrence;
-  const { iconPath, name: habitName, trait } = habit || {};
-  const { color: traitColor } = trait || {};
+  const { color: habitColor, iconPath, name: habitName } = habit || {};
   const { screenWidth } = useScreenWidth();
   const [isFocused, setIsFocused] = React.useState(false);
   const isPending = occurrences.every((o) => {
@@ -65,7 +62,7 @@ const OccurrenceChip = ({
   });
 
   if (isCompact) {
-    const badgeColor = colorOverride || traitColor;
+    const badgeColor = habitColor;
 
     return (
       <div
@@ -129,7 +126,7 @@ const OccurrenceChip = ({
         role: 'button',
         tabIndex: 0,
       })}
-      style={{ borderColor: colorOverride || traitColor }}
+      style={{ borderColor: habitColor }}
       onFocus={() => {
         return setIsFocused(true);
       }}

@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS "public"."habits" (
     "motivation" VARCHAR(2000),
     "icon_path" TEXT,
     "id" UUID DEFAULT "gen_random_uuid"() NOT NULL,
-    "trait_id" UUID
+    "trait" VARCHAR(32) CHECK ("trait" = BTRIM("trait") AND "trait" <> ''), -- noqa: CV10
+    "color" TEXT NOT NULL DEFAULT '#64748b' CHECK ("color" ~ '^#[0-9a-f]{6}$') -- noqa: CV10
 );
 
 ALTER TABLE "public"."habits" OWNER TO "postgres";
@@ -20,9 +21,6 @@ ALTER TABLE ONLY "public"."habits"
 ADD CONSTRAINT "habits_pkey" PRIMARY KEY ("id");
 
 -- Foreign keys
-ALTER TABLE ONLY "public"."habits"
-ADD CONSTRAINT "habits_trait_id_fkey" FOREIGN KEY ("trait_id") REFERENCES "public"."traits" ("id");
-
 ALTER TABLE ONLY "public"."habits"
 ADD CONSTRAINT "habits_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users" (
     "id"

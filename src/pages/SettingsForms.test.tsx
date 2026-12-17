@@ -27,7 +27,6 @@ const renderSettings = (result: unknown = { ok: true, toasts: [] }) => {
           habits: {},
           profile,
           toasts: [],
-          traits: {},
           user: { email: 'me@email.com', id: 'user-1', isAnonymous: false },
         };
       },

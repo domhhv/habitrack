@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prod-data-timing",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "LOG_SUPABASE_TIMING=1",
+        "yarn",
+        "react-router",
+        "dev",
+        "--mode",
+        "production",
+        "--port",
+        "5174"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "dev",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["react-router", "dev", "--port", "5173"],
+      "port": 5173
+    }
+  ]
+}

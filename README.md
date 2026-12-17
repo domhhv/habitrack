@@ -48,7 +48,7 @@ This app showcases the use of the following tools and technologies:
 
 ## Features
 
-- **Customizable Habits**: Add, remove, and customize habits to fit your routine. Associate your habits with traits and icons.
+- **Customizable Habits**: Add, remove, and customize habits to fit your routine. Give your habits a trait (Good, Bad or your own), a color and an icon.
 - **Calendar View**: Visualize your habits on a monthly calendar.
 - **Daily Tracking**: Easily add daily entries of your habits.
 - **Habit Streaks**: Track your habit streaks and stay motivated.

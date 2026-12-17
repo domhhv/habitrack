@@ -7,5 +7,4 @@ export * from './occurrences.service';
 export * from './profile.service';
 export * from './stocks.service';
 export * from './storage.service';
-export * from './traits.service';
 export * from './user.service';

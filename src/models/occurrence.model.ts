@@ -6,7 +6,6 @@ import type { Tables, CompositeTypes } from '@db-types';
 import { type Habit } from './habit.model';
 import type { OccurrenceMetricValue } from './metric.model';
 import type { OccurrenceStockUsage } from './occurrence-stock-usage.model';
-import { type Trait } from './trait.model';
 
 export type Streak = CamelCasedPropertiesDeep<CompositeTypes<'streak_info'>>;
 
@@ -16,9 +15,7 @@ export type HabitStats = CamelCasedPropertiesDeep<
 
 type BaseOccurrence = CamelCasedPropertiesDeep<Tables<'occurrences'>>;
 
-type OccurrenceHabit = Pick<Habit, 'name' | 'iconPath'> & {
-  trait: Pick<Trait, 'id' | 'name' | 'color'> | null;
-};
+type OccurrenceHabit = Pick<Habit, 'name' | 'iconPath' | 'trait' | 'color'>;
 
 export type RawOccurrence = BaseOccurrence & {
   habit: OccurrenceHabit;
@@ -51,11 +48,11 @@ export type Occurrence = Omit<
 export type OccurrenceWithDetails = Occurrence & OccurrenceDetails;
 
 export type OccurrenceSummaryItem = {
+  color: string;
   costByCurrency: Record<string, number>;
   count: number;
   habitId: string;
   iconPath: string | null;
   name: string;
   occurrences: Occurrence[];
-  traitColor: string;
 };

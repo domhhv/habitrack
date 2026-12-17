@@ -1,8 +1,6 @@
 import {
   Label,
   Modal,
-  Select,
-  ListBox,
   TextField,
   FieldError,
   InputGroup,
@@ -14,28 +12,34 @@ import { href } from 'react-router';
 
 import {
   ActionForm,
+  TraitField,
   CustomButton,
-  AddTraitModal,
+  HabitColorField,
   VisuallyHiddenInput,
   MetricDefinitionForm,
 } from '@components';
-import { HABIT_FIELD_LIMITS } from '@const';
+import { HABIT_COLORS, HABIT_FIELD_LIMITS } from '@const';
 import {
   useUser,
-  useTraits,
+  useHabits,
   useTextField,
   useFileField,
   useActionFetcher,
 } from '@hooks';
 import type { FormMetricDefinitions } from '@models';
+import { getBuiltInTraitColor } from '@utils';
 
 const AddHabitDialogButton = () => {
-  const [traitId, setTraitId] = React.useState('');
+  const habits = useHabits();
+  const nextColor =
+    HABIT_COLORS[Object.keys(habits).length % HABIT_COLORS.length];
+  const [trait, setTrait] = React.useState('');
+  const [color, setColor] = React.useState<string>(nextColor);
+  const [isColorChosen, setIsColorChosen] = React.useState(false);
   const [metricDefinitions, setMetricDefinitions] = React.useState<
     FormMetricDefinitions[]
   >([]);
 
-  const traits = useTraits();
   const user = useUser();
   const iconInputRef = React.useRef<HTMLInputElement | null>(null);
   const [icon, handleIconChange, clearIcon] = useFileField();
@@ -44,15 +48,24 @@ const AddHabitDialogButton = () => {
     useTextField();
 
   const addDialogState = useOverlayState();
-  const traitModalState = useOverlayState();
 
   const clearFields = React.useCallback(() => {
     clearName();
     clearDescription();
     clearIcon();
-    setTraitId('');
+    setTrait('');
+    setColor(nextColor);
+    setIsColorChosen(false);
     setMetricDefinitions([]);
-  }, [clearName, clearDescription, clearIcon]);
+  }, [clearName, clearDescription, clearIcon, nextColor]);
+
+  const changeTrait = (value: string) => {
+    setTrait(value);
+
+    if (!isColorChosen) {
+      setColor(getBuiltInTraitColor(value) ?? nextColor);
+    }
+  };
 
   const fetcher = useActionFetcher(() => {
     addDialogState.close();
@@ -86,11 +99,6 @@ const AddHabitDialogButton = () => {
 
   return (
     <>
-      <AddTraitModal
-        isOpen={traitModalState.isOpen}
-        onClose={traitModalState.close}
-      />
-
       <CustomButton
         variant="primary"
         onPress={addDialogState.open}
@@ -160,47 +168,19 @@ const AddHabitDialogButton = () => {
                     </InputGroup>
                     <FieldError />
                   </TextField>
-                  <Select
-                    name="traitId"
-                    variant="secondary"
-                    value={traitId || null}
-                    placeholder="Choose a trait (optional)"
-                    onChange={(key) => {
-                      setTraitId(typeof key === 'string' ? key : '');
+                  <TraitField
+                    value={trait}
+                    isDisabled={isAdding}
+                    onChange={changeTrait}
+                  />
+                  <HabitColorField
+                    value={color}
+                    isDisabled={isAdding}
+                    onChange={(nextColor) => {
+                      setColor(nextColor);
+                      setIsColorChosen(true);
                     }}
-                  >
-                    <Label>Choose a trait</Label>
-                    <Select.Trigger>
-                      <Select.Value />
-                      <Select.Indicator />
-                    </Select.Trigger>
-                    <Select.Popover>
-                      <ListBox>
-                        {Object.values(traits).map((trait) => {
-                          return (
-                            <ListBox.Item
-                              textValue={trait.name}
-                              id={trait.id.toString()}
-                              key={trait.id.toString()}
-                            >
-                              {trait.name}
-                              <ListBox.ItemIndicator />
-                            </ListBox.Item>
-                          );
-                        })}
-                      </ListBox>
-                    </Select.Popover>
-                  </Select>
-                  <CustomButton
-                    fullWidth
-                    size="sm"
-                    variant="tertiary"
-                    className="min-h-8"
-                    onPress={traitModalState.open}
-                  >
-                    <PlusIcon />
-                    Or add a new trait
-                  </CustomButton>
+                  />
                   <CustomButton
                     fullWidth
                     size="sm"

@@ -5,13 +5,11 @@ import { HabitsTable } from '@components';
 import {
   StorageBuckets,
   type HabitStats,
-  type FieldErrors,
   type TypedSupabaseClient,
   type FormMetricDefinitions,
 } from '@models';
 import {
   deleteFile,
-  createTrait,
   listHabitIds,
   getHabitsStats,
   uploadHabitIcon,
@@ -28,6 +26,7 @@ import {
   supabaseContext,
   assertValidFields,
   getRequestTimeZone,
+  normalizeHabitColor,
   getHabitFieldErrors,
   buildHabitMetricDefinition,
 } from '@utils';
@@ -53,35 +52,6 @@ const loadHabitsStats = async (
   );
 };
 
-const TRAIT_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
-
-const addTrait = async (
-  supabase: TypedSupabaseClient,
-  formData: FormData,
-  userId: string
-) => {
-  const fieldErrors: FieldErrors = {};
-  const name = getFormText(formData, 'name');
-  const color = `#${getFormText(formData, 'color').replace(/^#/, '')}`;
-
-  if (!name) {
-    fieldErrors.name = 'Give the trait a label';
-  }
-
-  if (!TRAIT_COLOR_PATTERN.test(color)) {
-    fieldErrors.color = 'Enter a color as 6 hex digits, e.g. 94a3b8';
-  }
-
-  assertValidFields(fieldErrors);
-
-  await createTrait(supabase, {
-    color,
-    description: getFormText(formData, 'description'),
-    name,
-    userId,
-  });
-};
-
 const addHabit = async (
   supabase: TypedSupabaseClient,
   formData: FormData,
@@ -90,7 +60,6 @@ const addHabit = async (
   assertValidFields(getHabitFieldErrors(formData));
 
   const icon = formData.get('icon');
-  const traitId = getFormText(formData, 'traitId');
   const metricDefinitions = getFormJson<FormMetricDefinitions[]>(
     formData,
     'metricDefinitions',
@@ -111,10 +80,11 @@ const addHabit = async (
     await createHabitWithMetrics(
       supabase,
       {
+        color: normalizeHabitColor(getFormText(formData, 'color')),
         description: getFormText(formData, 'description'),
         iconPath,
         name: getFormText(formData, 'name'),
-        traitId: traitId || null,
+        trait: getFormText(formData, 'trait') || null,
       },
       metrics
     );
@@ -176,9 +146,6 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
   switch (formData.get('intent')) {
     case 'create-habit':
       return runAction(addHabit(supabase, formData, user.id), 'add_habit');
-
-    case 'create-trait':
-      return runAction(addTrait(supabase, formData, user.id), 'add_trait');
 
     default:
       return data(

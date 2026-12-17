@@ -2,7 +2,6 @@ import { it, vi, expect, describe, beforeEach } from 'vitest';
 
 import {
   deleteFile,
-  createTrait,
   listHabitIds,
   getHabitsStats,
   uploadHabitIcon,
@@ -18,7 +17,6 @@ vi.mock('@services', async (importOriginal) => {
   return {
     ...(await importOriginal<object>()),
     createHabitWithMetrics: vi.fn(),
-    createTrait: vi.fn(),
     deleteFile: vi.fn(),
     getHabitsStats: vi.fn(),
     listHabitIds: vi.fn(),
@@ -84,7 +82,8 @@ describe('HabitsPage action', () => {
     body.set('intent', 'create-habit');
     body.set('name', 'Running');
     body.set('description', 'Morning runs');
-    body.set('traitId', 'trait-1');
+    body.set('trait', ' Good ');
+    body.set('color', '16A34A');
     body.set('icon', new File(['icon'], 'icon.png', { type: 'image/png' }));
     body.set(
       'metricDefinitions',
@@ -125,10 +124,11 @@ describe('HabitsPage action', () => {
     expect(createHabitWithMetrics).toHaveBeenCalledWith(
       testSupabaseClient,
       {
+        color: '#16a34a',
         description: 'Morning runs',
         iconPath: 'user-1/icon.png',
         name: 'Running',
-        traitId: 'trait-1',
+        trait: 'Good',
       },
       [
         {
@@ -159,43 +159,6 @@ describe('HabitsPage action', () => {
       'habit_icons',
       'user-1/icon.png'
     );
-  });
-
-  const submitTrait = (fields: Record<string, string>) => {
-    return action(
-      makeRouteArgs<Route.ActionArgs>(HABITS_URL, user, {
-        body: new URLSearchParams({ intent: 'create-trait', ...fields }),
-        method: 'POST',
-      })
-    );
-  };
-
-  it('creates a trait from the form fields', async () => {
-    await expect(
-      submitTrait({ color: '000000', description: ' Calm ', name: ' Good ' })
-    ).resolves.toMatchObject({ ok: true });
-    expect(createTrait).toHaveBeenCalledWith(testSupabaseClient, {
-      color: '#000000',
-      description: 'Calm',
-      name: 'Good',
-      userId: 'user-1',
-    });
-  });
-
-  it('returns field errors for a blank label and an invalid color', async () => {
-    await expect(
-      submitTrait({ color: 'red', description: '', name: '  ' })
-    ).resolves.toMatchObject({
-      init: { status: 400 },
-      data: {
-        ok: false,
-        fieldErrors: {
-          color: 'Enter a color as 6 hex digits, e.g. 94a3b8',
-          name: 'Give the trait a label',
-        },
-      },
-    });
-    expect(createTrait).not.toHaveBeenCalled();
   });
 
   const submitHabit = (fields: Record<string, string>) => {

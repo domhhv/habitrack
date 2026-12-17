@@ -1,11 +1,4 @@
-import {
-  cn,
-  Label,
-  Dropdown,
-  TextField,
-  FieldError,
-  InputGroup,
-} from '@heroui/react';
+import { cn, Popover, TextField, FieldError, InputGroup } from '@heroui/react';
 import { XIcon, CheckIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import React from 'react';
 import { href } from 'react-router';
@@ -13,13 +6,16 @@ import { href } from 'react-router';
 import {
   TraitChip,
   ActionForm,
+  TraitField,
   CustomButton,
+  HabitColorField,
   HabitStockManager,
   MetricDefinitionForm,
 } from '@components';
 import { HABIT_FIELD_LIMITS } from '@const';
-import { useUser, useTraits, useActionFetcher } from '@hooks';
+import { useUser, useActionFetcher } from '@hooks';
 import type { Habit, FormMetricDefinitions } from '@models';
+import { normalizeHabitColor } from '@utils';
 
 import HabitIcon from './HabitIcon';
 
@@ -40,7 +36,9 @@ const HabitDetails = ({ habit }: HabitDetailsProps) => {
   const [metricDefinitions, setMetricDefinitions] = React.useState<
     FormMetricDefinitions[]
   >([]);
-  const traits = useTraits();
+  const [isEditingTrait, setIsEditingTrait] = React.useState(false);
+  const [trait, setTrait] = React.useState(habit.trait || '');
+  const [color, setColor] = React.useState(habit.color);
   const user = useUser();
   const habitFetcher = useActionFetcher(undefined, {
     onFailure: ({ fieldErrors }) => {
@@ -49,7 +47,9 @@ const HabitDetails = ({ habit }: HabitDetailsProps) => {
       setIsEditingMotivation(!!fieldErrors?.motivation);
     },
   });
-  const traitFetcher = useActionFetcher();
+  const traitFetcher = useActionFetcher(() => {
+    setIsEditingTrait(false);
+  });
   const metricsFetcher = useActionFetcher(() => {
     setIsEditingMetrics(false);
   });
@@ -69,12 +69,16 @@ const HabitDetails = ({ habit }: HabitDetailsProps) => {
   const shownName = getShownValue('name');
   const shownDescription = getShownValue('description');
   const shownMotivation = getShownValue('motivation');
-  const pendingTraitId = traitFetcher.formData?.get('traitId');
-  const shownTraitId =
-    typeof pendingTraitId === 'string'
-      ? pendingTraitId || null
-      : (habit.traitId ?? null);
-  const shownTrait = shownTraitId ? (traits[shownTraitId] ?? null) : null;
+  const pendingTrait = traitFetcher.formData?.get('trait');
+  const pendingColor = traitFetcher.formData?.get('color');
+  const shownTrait =
+    typeof pendingTrait === 'string'
+      ? pendingTrait.trim() || null
+      : habit.trait;
+  const shownColor =
+    typeof pendingColor === 'string'
+      ? normalizeHabitColor(pendingColor)
+      : habit.color;
 
   const isEditing = React.useMemo(() => {
     return isEditingName || isEditingDescription || isEditingMotivation;
@@ -171,70 +175,69 @@ const HabitDetails = ({ habit }: HabitDetailsProps) => {
       <div className="flex gap-4">
         <div className="space-y-2">
           <div
-            style={{ borderColor: shownTrait?.color || '' }}
+            style={{ borderColor: shownColor }}
             className="border-border justify-self-start rounded-2xl border-3 p-4"
           >
             <HabitIcon habit={habit} />
           </div>
-          <Dropdown>
-            <Dropdown.Trigger>
-              <TraitChip trait={shownTrait} className="hover:bg-background" />
-            </Dropdown.Trigger>
-            <Dropdown.Popover>
-              <Dropdown.Menu
-                selectionMode="single"
-                aria-label="Select trait"
-                selectedKeys={new Set([shownTraitId || 'no-trait'])}
-                onAction={(key) => {
-                  const nextTraitId = key === 'no-trait' ? null : String(key);
-                  const currentTraitId = shownTraitId;
+          <Popover
+            isOpen={isEditingTrait}
+            onOpenChange={(isOpen) => {
+              if (isOpen) {
+                setTrait(habit.trait || '');
+                setColor(habit.color);
+              }
 
-                  if (isUpdatingTrait || nextTraitId === currentTraitId) {
-                    return;
-                  }
-
-                  void traitFetcher.submit(
-                    { intent: 'update-habit', traitId: nextTraitId ?? '' },
-                    { action: habitAction, method: 'post' }
-                  );
-                }}
-              >
-                {[
-                  <Dropdown.Item
-                    id="no-trait"
-                    key="no-trait"
-                    textValue="No trait"
+              setIsEditingTrait(isOpen);
+            }}
+          >
+            <Popover.Trigger aria-label="Edit trait and color">
+              <TraitChip
+                color={shownColor}
+                trait={shownTrait}
+                className="hover:bg-background"
+              />
+            </Popover.Trigger>
+            <Popover.Content placement="bottom start">
+              <Popover.Dialog className="w-80">
+                <ActionForm
+                  action={habitAction}
+                  fetcher={traitFetcher}
+                  className="flex flex-col gap-4"
+                  onSubmit={(event) => {
+                    if (
+                      isUpdatingTrait ||
+                      (trait.trim() === (habit.trait || '') &&
+                        color === habit.color)
+                    ) {
+                      event.preventDefault();
+                      setIsEditingTrait(false);
+                    }
+                  }}
+                >
+                  <input type="hidden" name="intent" value="update-habit" />
+                  <TraitField
+                    value={trait}
+                    onChange={setTrait}
+                    isDisabled={isUpdatingTrait}
+                  />
+                  <HabitColorField
+                    value={color}
+                    onChange={setColor}
+                    isDisabled={isUpdatingTrait}
+                  />
+                  <CustomButton
+                    size="sm"
+                    type="submit"
+                    variant="primary"
+                    isPending={isUpdatingTrait}
                   >
-                    <Label>
-                      <div className="flex items-center gap-2">
-                        <span className="inline-block h-2 w-2 rounded-full bg-black" />
-                        No trait
-                      </div>
-                    </Label>
-                  </Dropdown.Item>,
-                  ...Object.values(traits).map((trait) => {
-                    return (
-                      <Dropdown.Item
-                        id={trait.id}
-                        key={trait.id}
-                        textValue={trait.name}
-                      >
-                        <Label>
-                          <div className="flex items-center gap-2">
-                            <span
-                              style={{ backgroundColor: trait.color }}
-                              className="inline-block h-2 w-2 rounded-full"
-                            />
-                            {trait.name}
-                          </div>
-                        </Label>
-                      </Dropdown.Item>
-                    );
-                  }),
-                ]}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
+                    Save
+                  </CustomButton>
+                </ActionForm>
+              </Popover.Dialog>
+            </Popover.Content>
+          </Popover>
         </div>
         <div className="space-y-2">
           {isEditingName ? (
