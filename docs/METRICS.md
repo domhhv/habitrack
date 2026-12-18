@@ -140,11 +140,10 @@ Metric definitions are loaded with each habit. An occurrence's metric values are
 
 File: [`src/services/metrics.service.ts`](../src/services/metrics.service.ts)
 
-| Function                 | Signature                                                                | Notes                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `saveHabitMetrics`       | `(habitId, { added, removedIds, updated }) => Promise<void>`             | One `save_habit_metrics` call: deletes, inserts and updates in one transaction           |
-| `createHabitWithMetrics` | `(habit, metricDefinitions: HabitMetricDefinition[]) => Promise<string>` | In `habits.service.ts`. One `create_habit_with_metrics` call; returns the new habit's id |
-| `destroyMetricValue`     | `(occurrenceId, habitMetricId) => Promise<void>`                         | Delete specific value                                                                    |
+| Function             | Signature                                                    | Notes                                                                          |
+| -------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `saveHabitMetrics`   | `(habitId, { added, removedIds, updated }) => Promise<void>` | One `save_habit_metrics` call: deletes, inserts and updates in one transaction |
+| `destroyMetricValue` | `(occurrenceId, habitMetricId) => Promise<void>`             | Delete specific value                                                          |
 
 Occurrence metric values are written by `saveOccurrence` (`occurrences.service.ts`, the `save_occurrence` function), which upserts them on the `(occurrence_id, habit_metric_id)` conflict together with the rest of the entry.
 
@@ -152,11 +151,11 @@ Occurrence metric values are written by `saveOccurrence` (`occurrences.service.t
 
 Defined in [`08_habit_metrics.sql`](../supabase/schemas/08_habit_metrics.sql) and [`13_occurrence_stock_usages.sql`](../supabase/schemas/13_occurrence_stock_usages.sql). They are `SECURITY INVOKER` with an empty `search_path`, so row level security still applies, and only `authenticated` and `service_role` may run them. They set `user_id` from `auth.uid()` and pass `config`/`value` JSON through unchanged, so the CHECK constraint and the validation trigger below still apply.
 
-| Function                                                            | Does                                                                                                     |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `create_habit_with_metrics(p_habit, p_metrics)`                     | Inserts the habit, then its metrics through `save_habit_metrics`. A rejected metric rolls the habit back |
-| `save_habit_metrics(p_habit_id, p_removed_ids, p_added, p_updated)` | Deletes, inserts and updates the habit's metrics                                                         |
-| `save_occurrence(…)`                                                | Writes an occurrence with its metric values, note, stock usages and photos (see [STOCKS.md](STOCKS.md))  |
+| Function                                                            | Does                                                                                                                                                                             |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_habit_with_metrics(p_habit, p_metrics)`                     | Inserts the habit, then its metrics through `save_habit_metrics`. A rejected metric rolls the habit back. The app's `createHabit` (`habits.service.ts`) always passes no metrics |
+| `save_habit_metrics(p_habit_id, p_removed_ids, p_added, p_updated)` | Deletes, inserts and updates the habit's metrics                                                                                                                                 |
+| `save_occurrence(…)`                                                | Writes an occurrence with its metric values, note, stock usages and photos (see [STOCKS.md](STOCKS.md))                                                                          |
 
 ### Eager loading in related services
 
@@ -193,12 +192,11 @@ Metric definitions and values are server data, so React Router routes load and c
 
 **Mutations**
 
-| Intent                | Route action             | What it does                                                                                     |
-| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `create-habit`        | `/habits`                | `createHabitWithMetrics()` with the submitted `metricDefinitions` JSON field, in one transaction |
-| `save-metrics`        | `/habits/:habitId`       | `saveHabitMetrics()` with the removed, added and updated metrics from the form flags             |
-| `create` / `update`   | `/resources/occurrences` | `saveOccurrence()` upserts the submitted `metricValues` with the rest of the entry               |
-| `remove-metric-value` | `/resources/occurrences` | `destroyMetricValue(occurrenceId, habitMetricId)`                                                |
+| Intent                | Route action             | What it does                                                                         |
+| --------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| `save-metrics`        | `/habits/:habitId`       | `saveHabitMetrics()` with the removed, added and updated metrics from the form flags |
+| `create` / `update`   | `/resources/occurrences` | `saveOccurrence()` upserts the submitted `metricValues` with the rest of the entry   |
+| `remove-metric-value` | `/resources/occurrences` | `destroyMetricValue(occurrenceId, habitMetricId)`                                    |
 
 After each action, React Router revalidates the active loaders. Habit actions and occurrence actions also call `clearCalendarData()` in `finally`, so the calendar refetches occurrences that embed the changed definitions or values.
 
@@ -210,7 +208,7 @@ All in [`src/components/metric/`](../src/components/metric/):
 
 File: [`MetricDefinitionForm.tsx`](../src/components/metric/MetricDefinitionForm.tsx)
 
-Used inside `AddHabitDialogButton` (new habits) and `HabitDetails` (existing habits) to create, edit, and remove metric definitions.
+Used inside `HabitDetails` to create, edit, and remove metric definitions. New habits start without metrics: the add habit dialog doesn't offer them, so they are added on the habit details page.
 
 - Preset selection via Autocomplete (from `METRIC_PRESETS`)
 - Metric name, type, and type-specific config fields

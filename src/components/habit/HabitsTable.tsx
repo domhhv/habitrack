@@ -1,15 +1,19 @@
 import { cn, Table, Tooltip, Pagination, EmptyState } from '@heroui/react';
 import { getLocalTimeZone } from '@internationalized/date';
-import { TrashSimpleIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react';
+import {
+  PlusIcon,
+  TrashSimpleIcon,
+  ArrowsClockwiseIcon,
+} from '@phosphor-icons/react';
 import pluralize from 'pluralize';
 import React from 'react';
 import { useDateFormatter } from 'react-aria';
 import { Link, href } from 'react-router';
 
-import { TraitChip, CustomButton, AddHabitDialogButton } from '@components';
+import { TraitChip, CustomButton } from '@components';
 import { useHabits, useActionFetcher, usePendingHabitWrites } from '@hooks';
 import type { Habit } from '@models';
-import { useConfirmationActions } from '@stores';
+import { useConfirmationActions, useAddHabitDialogActions } from '@stores';
 
 import habitColumns from './habit-columns';
 import HabitIcon from './HabitIcon';
@@ -38,6 +42,7 @@ const HabitsTable = ({ habitsStats }: HabitsTableProps) => {
   const { deletedHabitIds } = usePendingHabitWrites();
   const isDeleting = deleteFetcher.state !== 'idle';
   const { askConfirmation } = useConfirmationActions();
+  const { openAddHabitDialog } = useAddHabitDialogActions();
 
   const handleDelete = async (habit: Habit) => {
     if (isDeleting) {
@@ -93,13 +98,9 @@ const HabitsTable = ({ habitsStats }: HabitsTableProps) => {
   return (
     <div className="w-full space-y-4 px-8 pt-4 pb-2 lg:px-16">
       <div className="space-y-1">
-        <div className="flex w-full items-center justify-between">
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-300">
-            Your habits
-          </h1>
-
-          {!!habitsList.length && <AddHabitDialogButton />}
-        </div>
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-300">
+          Your habits
+        </h1>
 
         {!!habitsList.length && (
           <p className="text- text-sm">
@@ -142,7 +143,14 @@ const HabitsTable = ({ habitsStats }: HabitsTableProps) => {
                     <p className="text-foreground text-sm">
                       Add your first habit to get started!
                     </p>
-                    <AddHabitDialogButton />
+                    <CustomButton
+                      variant="primary"
+                      onPress={openAddHabitDialog}
+                      data-testid="add-habit-button"
+                    >
+                      <PlusIcon weight="bold" />
+                      Add habit
+                    </CustomButton>
                   </EmptyState>
                 );
               }}

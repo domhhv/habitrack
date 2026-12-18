@@ -31,6 +31,9 @@ vi.mock('@services', () => {
 
 vi.mock('@stores', () => {
   return {
+    useAddHabitDialogActions: vi.fn().mockReturnValue({
+      openAddHabitDialog: vi.fn(),
+    }),
     useConfirmationActions: vi.fn().mockReturnValue({
       askConfirmation: vi.fn().mockResolvedValue(false),
     }),

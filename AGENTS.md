@@ -51,7 +51,7 @@ yarn fix:sql           # Fix SQL formatting
 
 - **Frontend**: React 19, TypeScript 6, Vite 8, React Router v8 (framework mode, SSR enabled, data loaded in server `loader`s, app UI rendered in the browser behind an app-shell `HydrateFallback`)
 - **Server data**: React Router `middleware`/`loader`/`action` on the server, `clientMiddleware`/`clientLoader`/`clientAction` in the browser (browser caches and the occurrence writes), fetchers and revalidation
-- **Client UI state**: Zustand v5 with Immer middleware (drawers, confirmation dialog, calendar filters, mobile sidebar, theme)
+- **Client UI state**: Zustand v5 with Immer middleware (drawers, add habit dialog, confirmation dialog, calendar filters, mobile sidebar, theme)
 - **UI**: HeroUI v3 (React Aria-based), Tailwind CSS v4
 - **Backend**: Supabase (PostgreSQL, Auth, Storage, Real-time)
 - **Testing**: Vitest, React Testing Library
@@ -75,7 +75,7 @@ Use these aliases throughout the codebase:
 
 - **`src/routes.ts`**: Route config. Every route has an explicit `id`; app routes are nested under the `app` layout (`src/App.tsx`), calendar views under the `calendar` layout (`src/pages/CalendarLayout.tsx`)
 - **`src/pages/`**: Route modules (page component plus `loader`/`action`/`clientLoader`/`clientAction`/`ErrorBoundary` exports), typed via `./+types/<File>`
-- **`src/routes/resources/`**: Component-less resource routes used only by fetchers (`/resources/occurrences`, `/resources/notes`)
+- **`src/routes/resources/`**: Component-less resource routes used only by fetchers (`/resources/occurrences`, `/resources/notes`, `/resources/habits`)
 - **`src/components/`**: Domain-organized components (calendar, habit, account, common)
 - **`src/services/`**: Supabase API service layer, plus the calendar range caches (`calendar-data.service.ts`)
 - **`src/stores/`**: Zustand client UI state only (`ui.store.ts`, `theme.store.ts`, combined in `bound.store.ts`)
