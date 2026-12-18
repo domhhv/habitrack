@@ -8,6 +8,7 @@ import {
   useNoteDrawerActions,
   useMobileSidebarState,
   useMobileSidebarActions,
+  useAddHabitDialogActions,
   useOccurrenceDrawerActions,
 } from '@stores';
 
@@ -27,6 +28,7 @@ const Sidebar = () => {
   const { closeMobileSidebar } = useMobileSidebarActions();
   const { openNoteDrawer } = useNoteDrawerActions();
   const { openOccurrenceDrawer } = useOccurrenceDrawerActions();
+  const { openAddHabitDialog } = useAddHabitDialogActions();
 
   const dispatchNoteDrawerOpen = () => {
     openNoteDrawer(today(getLocalTimeZone()), 'day');
@@ -40,6 +42,7 @@ const Sidebar = () => {
 
   useKeyboardShortcut('l', dispatchOccurrenceDrawerOpen, { enabled: !!user });
   useKeyboardShortcut('n', dispatchNoteDrawerOpen, { enabled: !!user });
+  useKeyboardShortcut('a', openAddHabitDialog, { enabled: !!user });
   useKeyboardShortcut(
     'i',
     () => {
@@ -101,7 +104,7 @@ const Sidebar = () => {
             }
           }}
           className={cn(
-            'bg-background border-border sticky top-0 z-40 flex h-dvh flex-col border-r px-0.5 transition-[width] ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none',
+            'bg-background-secondary border-border sticky top-0 z-40 flex h-dvh flex-col border-r px-0.5 transition-[width] ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none',
             sidebarMode === 'hover' ? 'duration-[180ms]' : 'duration-[220ms]',
             isExpanded ? 'w-64' : 'w-16',
             sidebarMode === 'hover' && isExpanded && 'shadow-xl'

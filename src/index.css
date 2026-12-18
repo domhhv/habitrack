@@ -188,6 +188,10 @@ html.dark span.ripple {
   cursor: pointer;
 }
 
+[data-slot='label'].no-asterisk::after {
+  content: '';
+}
+
 .occurrence-note-textarea::-webkit-resizer {
   display: none;
 }

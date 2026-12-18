@@ -114,11 +114,19 @@ export default defineConfig(({ isSsrBuild, mode }) => {
         '@utils': resolve(import.meta.dirname, './src/utils'),
       },
     },
+    ssr: {
+      noExternal: [/^@dayflow\//],
+    },
     test: {
       environment: 'jsdom',
       setupFiles: './tests/setup.ts',
       coverage: {
         reportsDirectory: './tests/coverage',
+      },
+      server: {
+        deps: {
+          inline: [/@dayflow\//],
+        },
       },
     },
   } satisfies UserConfig;

@@ -52,6 +52,7 @@
     "db:gen-types": "supabase gen types --lang=typescript --schema public --schema auth --schema storage --local > supabase/database.types.ts && node scripts/patch-json-type.mjs && eslint --fix supabase/database.types.ts"
   },
   "dependencies": {
+    "@dayflow/blossom-color-picker-react": "^1.5.1",
     "@heroui/react": "3.2.7",
     "@internationalized/date": "^3.12.4",
     "@phosphor-icons/react": "^2.1.10",

@@ -8,7 +8,6 @@ import {
   type HabitsInsert,
   type HabitsUpdate,
   type TypedSupabaseClient,
-  type HabitMetricDefinition,
   type HabitStockWithDefaults,
 } from '@models';
 import { uploadFile } from '@services';
@@ -63,21 +62,18 @@ const transformHabit = ({
   };
 };
 
-export type HabitWithMetricsInsert = Pick<
+export type HabitCreate = Pick<
   HabitsInsert,
   'color' | 'description' | 'iconPath' | 'name' | 'trait'
 >;
 
-export const createHabitWithMetrics = async (
+export const createHabit = async (
   supabase: TypedSupabaseClient,
-  habit: HabitWithMetricsInsert,
-  metricDefinitions: HabitMetricDefinition[]
+  habit: HabitCreate
 ) => {
   const { data, error } = await supabase.rpc('create_habit_with_metrics', {
     p_habit: decamelizeKeys(habit),
-    p_metrics: metricDefinitions.map((definition) => {
-      return decamelizeKeys(definition);
-    }),
+    p_metrics: [],
   });
 
   if (error) {

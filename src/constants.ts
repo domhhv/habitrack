@@ -40,6 +40,20 @@ export const HABIT_COLORS = [
   '#db2777',
 ] as const;
 
+/** The petals of the habit color picker, one ring of ten. */
+export const HABIT_PICKER_COLORS = [
+  DEFAULT_HABIT_COLOR,
+  '#dc2626',
+  '#ea580c',
+  '#d97706',
+  '#65a30d',
+  '#16a34a',
+  '#0d9488',
+  '#2563eb',
+  '#8b5cf6',
+  '#db2777',
+] as const;
+
 export const BUILT_IN_TRAITS = [
   { color: '#16a34a', name: 'Good' },
   { color: DEFAULT_HABIT_COLOR, name: 'Neutral' },

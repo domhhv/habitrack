@@ -42,6 +42,9 @@ export default [
     route('auth/callback', 'pages/AuthCallbackPage.tsx', {
       id: 'auth-callback',
     }),
+    route('resources/habits', 'routes/resources/habits.ts', {
+      id: 'resources-habits',
+    }),
     route('resources/notes', 'routes/resources/notes.ts', {
       id: 'resources-notes',
     }),
