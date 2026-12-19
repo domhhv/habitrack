@@ -100,6 +100,7 @@ export default defineConfig(({ isSsrBuild, mode }) => {
         : []),
     ],
     resolve: {
+      noExternal: [/^@dayflow\//],
       alias: {
         '@components': resolve(import.meta.dirname, './src/components'),
         '@const': resolve(import.meta.dirname, './src/constants'),
@@ -119,6 +120,11 @@ export default defineConfig(({ isSsrBuild, mode }) => {
       setupFiles: './tests/setup.ts',
       coverage: {
         reportsDirectory: './tests/coverage',
+      },
+      server: {
+        deps: {
+          inline: [/@dayflow\//],
+        },
       },
     },
   } satisfies UserConfig;

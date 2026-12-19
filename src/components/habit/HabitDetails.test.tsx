@@ -67,6 +67,26 @@ describe(HabitDetails.name, () => {
     expect(await screen.findByLabelText('Edit name')).toBeTruthy();
   });
 
+  it('posts the trait with the color picked from the blossom', async () => {
+    const { action } = renderDetails();
+
+    fireEvent.click(await screen.findByLabelText('Edit trait and color'));
+    fireEvent.click(await screen.findByLabelText('Habit color'));
+
+    const picker = await screen.findByLabelText('Pick a habit color');
+    const [redPetal] = picker.querySelectorAll('button.bcp-petal');
+    fireEvent.click(redPetal);
+    fireEvent.click(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(action).toHaveBeenCalledWith({
+        color: '#dc2626',
+        intent: 'update-habit',
+        trait: habit.trait ?? '',
+      });
+    });
+  });
+
   it('closes the editor without posting when the name is unchanged', async () => {
     const { action } = renderDetails();
 

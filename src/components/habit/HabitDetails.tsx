@@ -8,7 +8,7 @@ import {
   ActionForm,
   TraitField,
   CustomButton,
-  HabitColorField,
+  HabitColorPicker,
   HabitStockManager,
   MetricDefinitionForm,
 } from '@components';
@@ -216,16 +216,19 @@ const HabitDetails = ({ habit }: HabitDetailsProps) => {
                   }}
                 >
                   <input type="hidden" name="intent" value="update-habit" />
-                  <TraitField
-                    value={trait}
-                    onChange={setTrait}
-                    isDisabled={isUpdatingTrait}
-                  />
-                  <HabitColorField
-                    value={color}
-                    onChange={setColor}
-                    isDisabled={isUpdatingTrait}
-                  />
+                  <input name="color" type="hidden" value={color} />
+                  <div className="flex items-end gap-2">
+                    <TraitField
+                      value={trait}
+                      onChange={setTrait}
+                      isDisabled={isUpdatingTrait}
+                    />
+                    <HabitColorPicker
+                      value={color}
+                      onChange={setColor}
+                      isDisabled={isUpdatingTrait}
+                    />
+                  </div>
                   <CustomButton
                     size="sm"
                     type="submit"

@@ -5,16 +5,19 @@ import getFormText from './get-form-text';
 import { isHabitColor, normalizeHabitColor } from './habit-traits';
 
 /**
- * Validation messages for the habit text fields in the form. A submitted name must not be blank.
+ * Validation messages for the habit text fields in the form, keyed by field name. A submitted name
+ * must not be blank. Pass `nameField` when the form posts the name under another field.
  */
-const getHabitFieldErrors = (formData: FormData) => {
+const getHabitFieldErrors = (formData: FormData, nameField = 'name') => {
   const fieldErrors: FieldErrors = {};
 
-  if (formData.has('name') && !getFormText(formData, 'name')) {
-    fieldErrors.name = 'Give the habit a name';
+  if (formData.has(nameField) && !getFormText(formData, nameField)) {
+    fieldErrors[nameField] = 'Give the habit a name';
   }
 
-  for (const [field, limit] of Object.entries(HABIT_FIELD_LIMITS)) {
+  for (const [key, limit] of Object.entries(HABIT_FIELD_LIMITS)) {
+    const field = key === 'name' ? nameField : key;
+
     if (!fieldErrors[field] && getFormText(formData, field).length > limit) {
       fieldErrors[field] = `Keep it to ${limit} characters`;
     }

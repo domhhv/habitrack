@@ -2,7 +2,11 @@ import { Button, Tooltip } from '@heroui/react';
 import React from 'react';
 import { href } from 'react-router';
 
-import { InfinityLoader, VisuallyHiddenInput } from '@components';
+import {
+  InfinityLoader,
+  HabitUploadIcon,
+  VisuallyHiddenInput,
+} from '@components';
 import { useUser, useActionFetcher } from '@hooks';
 import { type Habit, StorageBuckets } from '@models';
 import { getPublicUrl } from '@services';
@@ -46,12 +50,12 @@ const HabitIcon = ({ habit }: HabitIconCellProps) => {
           onClick={() => {
             fileInputRef.current?.click();
           }}
-          className="rounded-medium hover:bg-surface-tertiary flex h-12 w-12 cursor-pointer items-center justify-center p-1 opacity-100"
+          className="group/icon rounded-medium hover:bg-surface-tertiary flex h-12 w-12 cursor-pointer items-center justify-center p-1 opacity-100"
         >
           {isUploading ? (
             <InfinityLoader size={32} color="var(--accent)" />
           ) : (
-            <img
+            <HabitUploadIcon
               alt={habit.name}
               role="habit-icon"
               className="h-8 w-8"

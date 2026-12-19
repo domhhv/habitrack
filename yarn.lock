@@ -299,6 +299,25 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@dayflow/blossom-color-picker-react@npm:^1.5.1":
+  version: 1.5.1
+  resolution: "@dayflow/blossom-color-picker-react@npm:1.5.1"
+  dependencies:
+    "@dayflow/blossom-color-picker": "npm:^2.5.1"
+  peerDependencies:
+    react: ">=18.0.0"
+    react-dom: ">=18.0.0"
+  checksum: 10c0/93f6ac59ffe32a00e05ae727735e132bab4a6fba7c479adc146723925e3c1aca0b798c6730d0c1e4f91edab2820315062cba5fe24c02a948e243df89dd53df7c
+  languageName: node
+  linkType: hard
+
+"@dayflow/blossom-color-picker@npm:^2.5.1":
+  version: 2.5.1
+  resolution: "@dayflow/blossom-color-picker@npm:2.5.1"
+  checksum: 10c0/0dc683e8c6fd11d5279db96403030f52cff639b77b54296427ad41b9517e2d88a9580726b4dd88f8f880de9bc5c1f2869e996b78a3772e6af73a32937d8a7a88
+  languageName: node
+  linkType: hard
+
 "@ecies/ciphers@npm:^0.2.6":
   version: 0.2.6
   resolution: "@ecies/ciphers@npm:0.2.6"
@@ -3695,6 +3714,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "habitrack@workspace:."
   dependencies:
+    "@dayflow/blossom-color-picker-react": "npm:^1.5.1"
     "@eslint/compat": "npm:^2.1.1"
     "@eslint/eslintrc": "npm:^3.3.7"
     "@eslint/js": "npm:^10.0.1"

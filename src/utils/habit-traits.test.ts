@@ -1,6 +1,6 @@
 import { it, expect, describe } from 'vitest';
 
-import { HABIT_COLORS, BUILT_IN_TRAITS } from '@const';
+import { BUILT_IN_TRAITS, HABIT_PICKER_COLORS } from '@const';
 
 import {
   isHabitColor,
@@ -52,10 +52,13 @@ describe('habit traits', () => {
     expect(isHabitColor('red')).toBe(false);
   });
 
-  it.each(HABIT_COLORS)('keeps %s readable on white and on black', (color) => {
-    const luminance = getLuminance(color);
+  it.each(HABIT_PICKER_COLORS)(
+    'keeps %s readable on white and on black',
+    (color) => {
+      const luminance = getLuminance(color);
 
-    expect(1.05 / (luminance + 0.05)).toBeGreaterThanOrEqual(3);
-    expect((luminance + 0.05) / 0.05).toBeGreaterThanOrEqual(3);
-  });
+      expect(1.05 / (luminance + 0.05)).toBeGreaterThanOrEqual(3);
+      expect((luminance + 0.05) / 0.05).toBeGreaterThanOrEqual(3);
+    }
+  );
 });

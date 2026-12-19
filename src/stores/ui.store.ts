@@ -36,8 +36,13 @@ type ConfirmationState = ConfirmationOptions & {
 export type UiSlice = {
   calendarFilters: CalendarFilters;
   confirmation: ConfirmationState;
+  isAddHabitDialogOpen: boolean;
   isMobileSidebarOpen: boolean;
   changeCalendarFilters: (filters: CalendarFilters) => void;
+  addHabitDialogActions: {
+    closeAddHabitDialog: () => void;
+    openAddHabitDialog: () => void;
+  };
   confirmationActions: {
     approveConfirmation: () => void;
     askConfirmation: (options?: ConfirmationOptions) => Promise<boolean>;
@@ -93,6 +98,7 @@ const initialConfirmationState = {
 export const createUiSlice: SliceCreator<keyof UiSlice> = (set) => {
   return {
     confirmation: initialConfirmationState,
+    isAddHabitDialogOpen: false,
     isMobileSidebarOpen: false,
     changeCalendarFilters: (filters) => {
       set(
@@ -102,6 +108,26 @@ export const createUiSlice: SliceCreator<keyof UiSlice> = (set) => {
         undefined,
         'uiActions.changeCalendarFilters'
       );
+    },
+    addHabitDialogActions: {
+      closeAddHabitDialog: () => {
+        set(
+          (state) => {
+            state.isAddHabitDialogOpen = false;
+          },
+          undefined,
+          'uiActions.closeAddHabitDialog'
+        );
+      },
+      openAddHabitDialog: () => {
+        set(
+          (state) => {
+            state.isAddHabitDialogOpen = true;
+          },
+          undefined,
+          'uiActions.openAddHabitDialog'
+        );
+      },
     },
     calendarFilters: {
       hiddenHabitIds: [],
@@ -309,6 +335,18 @@ export const useNoteDrawerState = () => {
 export const useNoteDrawerActions = () => {
   return useBoundStore((state) => {
     return state.noteDrawerActions;
+  });
+};
+
+export const useAddHabitDialogState = () => {
+  return useBoundStore((state) => {
+    return state.isAddHabitDialogOpen;
+  });
+};
+
+export const useAddHabitDialogActions = () => {
+  return useBoundStore((state) => {
+    return state.addHabitDialogActions;
   });
 };
 

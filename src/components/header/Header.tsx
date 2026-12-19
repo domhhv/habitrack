@@ -1,6 +1,7 @@
 import { today, getLocalTimeZone } from '@internationalized/date';
 import {
   ListIcon,
+  PlusIcon,
   NotePencilIcon,
   CalendarCheckIcon,
 } from '@phosphor-icons/react';
@@ -11,6 +12,7 @@ import { useUser, useScreenWidth } from '@hooks';
 import {
   useNoteDrawerActions,
   useMobileSidebarActions,
+  useAddHabitDialogActions,
   useOccurrenceDrawerActions,
 } from '@stores';
 
@@ -20,6 +22,7 @@ const Header = () => {
   const { openMobileSidebar } = useMobileSidebarActions();
   const { openNoteDrawer } = useNoteDrawerActions();
   const { openOccurrenceDrawer } = useOccurrenceDrawerActions();
+  const { openAddHabitDialog } = useAddHabitDialogActions();
 
   const dispatchNoteDrawerOpen = () => {
     openNoteDrawer(today(getLocalTimeZone()), 'day');
@@ -77,6 +80,19 @@ const Header = () => {
       </header>
       {!!user && (
         <div className="bg-background-secondary border-border dark:border-border fixed right-0 bottom-0 left-0 z-50 flex w-full gap-2 border-t p-2 px-4 md:right-4 md:bottom-4 md:left-auto md:w-auto md:border-0 md:bg-transparent md:p-0 dark:md:bg-transparent">
+          <CustomButton
+            size="sm"
+            variant="bordered"
+            fullWidth={isMobile}
+            onPress={openAddHabitDialog}
+            className="flex-1 max-md:h-8 max-md:gap-1 max-md:rounded-full md:flex-none"
+          >
+            <PlusIcon size={isMobile ? 12 : 16} />
+            Habit
+            <CustomKbd isSolid size="sm" variant="light">
+              A
+            </CustomKbd>
+          </CustomButton>
           <CustomButton
             size="sm"
             variant="bordered"

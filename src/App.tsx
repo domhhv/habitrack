@@ -6,6 +6,7 @@ import {
   AppHeader,
   AppSidebar,
   NoteDrawer,
+  AddHabitDialog,
   AppShellSkeleton,
   OccurrenceDrawer,
   ConfirmationDialog,
@@ -139,6 +140,7 @@ const App = ({ loaderData }: Route.ComponentProps) => {
       <NoteDrawer />
       <OccurrenceDrawer />
       <ConfirmationDialog />
+      <AddHabitDialog />
       <div className="flex w-full flex-1 items-stretch">
         <AppSidebar />
         <main className="flex min-h-[calc(100dvh-4rem)] min-w-0 flex-1 flex-col items-start bg-white max-md:pb-11.25 lg:min-h-dvh dark:bg-black">

@@ -2,6 +2,7 @@ import { cn, Spinner } from '@heroui/react';
 import { today, getLocalTimeZone } from '@internationalized/date';
 import {
   NoteIcon,
+  PlusIcon,
   RepeatIcon,
   SignInIcon,
   UserPlusIcon,
@@ -16,7 +17,11 @@ import { href, NavLink, useLocation } from 'react-router';
 
 import { CustomKbd, ThemeToggle, CustomButton } from '@components';
 import { useUser } from '@hooks';
-import { useNoteDrawerActions, useOccurrenceDrawerActions } from '@stores';
+import {
+  useNoteDrawerActions,
+  useAddHabitDialogActions,
+  useOccurrenceDrawerActions,
+} from '@stores';
 import { getCalendarHref } from '@utils';
 
 import SidebarModeSelect from './SidebarModeSelect';
@@ -66,6 +71,7 @@ const SidebarContent = ({
   const { pathname } = useLocation();
   const { openNoteDrawer } = useNoteDrawerActions();
   const { openOccurrenceDrawer } = useOccurrenceDrawerActions();
+  const { openAddHabitDialog } = useAddHabitDialogActions();
   const isContentVisible = isExpandedContentVisible ?? isExpanded;
 
   const dispatchNoteDrawerOpen = () => {
@@ -78,6 +84,11 @@ const SidebarContent = ({
     openOccurrenceDrawer({
       dayToLog: today(getLocalTimeZone()),
     });
+  };
+
+  const dispatchAddHabitDialogOpen = () => {
+    onClose?.();
+    openAddHabitDialog();
   };
 
   const navItems = [
@@ -125,21 +136,29 @@ const SidebarContent = ({
       onPress: dispatchNoteDrawerOpen,
       variant: 'secondary',
     },
+    {
+      icon: PlusIcon,
+      id: 'habit',
+      keyboardShortcut: 'A',
+      label: 'Habit',
+      onPress: dispatchAddHabitDialogOpen,
+      variant: 'secondary',
+    },
   ];
 
   const getLinkClassName = (isActive: boolean, isInternal: boolean) => {
     return cn(
-      'text-foreground flex h-9 w-full items-center justify-between gap-2.5 rounded-lg px-2 text-sm font-medium no-underline',
+      'text-foreground flex h-9 w-full items-center justify-between gap-2.5 px-2 text-sm font-medium no-underline',
       !isExpanded && 'justify-center px-0',
-      isActive && 'bg-accent-soft text-accent hover:bg-accent-soft-hover',
-      isInternal && !isActive && 'hover:bg-background-secondary'
+      isActive && 'bg-accent-soft text-accent',
+      isInternal && !isActive && 'hover:bg-accent-soft-hover'
     );
   };
 
   const getActionClassName = () => {
     return cn(
-      'text-foreground hover:bg-background-secondary h-9 w-full justify-start gap-2.5 rounded-lg px-1 text-sm font-medium has-[kbd]:gap-2.5 has-[kbd]:pr-2.5',
-      !isExpanded && 'justify-center px-2'
+      'text-foreground w-full justify-start gap-2.5 pl-2 text-sm font-medium has-[kbd]:gap-2.5 has-[kbd]:pr-2.5',
+      !isExpanded && 'justify-center'
     );
   };
 
@@ -188,7 +207,7 @@ const SidebarContent = ({
                   content={`${label} (${keyboardShortcut})`}
                 >
                   <CustomButton
-                    variant="ghost"
+                    variant="outline"
                     onPress={onPress}
                     aria-label={label}
                     className={getActionClassName()}
@@ -198,13 +217,13 @@ const SidebarContent = ({
                         <div className="flex items-center gap-2.5">
                           <span
                             className={cn(
-                              'flex size-7 shrink-0 items-center justify-center rounded-full',
+                              'flex size-6 shrink-0 items-center justify-center rounded-full',
                               variant === 'primary'
                                 ? 'bg-accent text-accent-foreground'
                                 : 'bg-surface-tertiary text-accent border-border border'
                             )}
                           >
-                            <ItemIcon size={14} />
+                            <ItemIcon className="size-3.5" />
                           </span>
                           <span
                             className={cn(
@@ -218,7 +237,7 @@ const SidebarContent = ({
                           </span>
                         </div>
                         <CustomKbd
-                          size="md"
+                          size="sm"
                           variant="default"
                           className={cn(
                             'border-border box-content! w-3 border transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
@@ -239,7 +258,7 @@ const SidebarContent = ({
                             : 'bg-surface-tertiary text-accent border-border border'
                         )}
                       >
-                        <ItemIcon size={14} />
+                        <ItemIcon className="size-3.5" />
                       </span>
                     )}
                   </CustomButton>
