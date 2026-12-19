@@ -16,6 +16,7 @@ import {
   ActionForm,
   TraitField,
   CustomButton,
+  HabitUploadIcon,
   HabitColorPicker,
   VisuallyHiddenInput,
 } from '@components';
@@ -151,7 +152,7 @@ const AddHabitDialog = () => {
                 <input type="hidden" name="intent" value="create-habit" />
                 <input name="color" type="hidden" value={color} />
                 <Modal.Body className="space-y-3 pt-2">
-                  <div className="flex items-end gap-2">
+                  <div className="flex items-end gap-2 has-[.field-error]:items-center has-[.field-error]:pt-1">
                     <TextField
                       autoFocus
                       fullWidth
@@ -166,8 +167,8 @@ const AddHabitDialog = () => {
                       <InputGroup className="h-10">
                         <InputGroup.Input
                           value={name}
-                          placeholder="Habit name"
                           onChange={handleNameChange}
+                          placeholder="Enter habit name"
                           maxLength={HABIT_FIELD_LIMITS.name}
                         />
                         <InputGroup.Suffix className="max-sm:hidden">
@@ -178,24 +179,32 @@ const AddHabitDialog = () => {
                       </InputGroup>
                       <FieldError />
                     </TextField>
-                    <CustomButton
-                      isIconOnly
-                      variant="ghost"
-                      isDisabled={isAdding}
-                      aria-label="Upload habit icon"
-                      className="border-border size-10 shrink-0 border p-1.5"
-                      onPress={() => {
-                        iconInputRef.current?.click();
-                      }}
-                    >
-                      <img
-                        alt=""
-                        className="size-full object-contain"
-                        src={
-                          iconUrl ?? getPublicUrl(StorageBuckets.HABIT_ICONS)
-                        }
-                      />
-                    </CustomButton>
+                    <Tooltip delay={200} closeDelay={0}>
+                      <Tooltip.Trigger>
+                        <CustomButton
+                          isIconOnly
+                          variant="ghost"
+                          isDisabled={isAdding}
+                          aria-label="Upload habit icon"
+                          className="group/icon border-border size-10 shrink-0 border p-1.5"
+                          onPress={() => {
+                            iconInputRef.current?.click();
+                          }}
+                        >
+                          <HabitUploadIcon
+                            alt=""
+                            className="size-full"
+                            src={
+                              iconUrl ??
+                              getPublicUrl(StorageBuckets.HABIT_ICONS)
+                            }
+                          />
+                        </CustomButton>
+                      </Tooltip.Trigger>
+                      <Tooltip.Content offset={8} placement="top">
+                        Upload custom icon
+                      </Tooltip.Content>
+                    </Tooltip>
                     <VisuallyHiddenInput
                       name="icon"
                       ref={iconInputRef}
@@ -211,11 +220,11 @@ const AddHabitDialog = () => {
                       }}
                     />
 
-                    <Tooltip>
+                    <Tooltip delay={200} closeDelay={0}>
                       <Tooltip.Trigger>
                         <CustomButton
                           isIconOnly
-                          variant="ghost"
+                          variant="outline"
                           isDisabled={isAdding}
                           className="size-10 shrink-0"
                           aria-expanded={isDetailsShown}

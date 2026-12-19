@@ -22,25 +22,9 @@ export const HABIT_FIELD_LIMITS = {
 export const DEFAULT_HABIT_COLOR = '#64748b';
 
 /**
- * Habit colors for the calendar chips. Each keeps at least 3:1 contrast against both white and
- * black, so the chips stay readable in both themes.
+ * The ten petals of the habit color picker. Each keeps at least 3:1 contrast against both white and
+ * black, so the calendar chips stay readable in both themes.
  */
-export const HABIT_COLORS = [
-  DEFAULT_HABIT_COLOR,
-  '#dc2626',
-  '#ea580c',
-  '#d97706',
-  '#65a30d',
-  '#16a34a',
-  '#0d9488',
-  '#0284c7',
-  '#2563eb',
-  '#8b5cf6',
-  '#c026d3',
-  '#db2777',
-] as const;
-
-/** The petals of the habit color picker, one ring of ten. */
 export const HABIT_PICKER_COLORS = [
   DEFAULT_HABIT_COLOR,
   '#dc2626',
