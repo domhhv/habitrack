@@ -112,7 +112,7 @@ describe(AddHabitDialog.name, () => {
   it('posts the habit on Enter with the color of a built-in trait and no metrics', async () => {
     const action = renderDialog();
 
-    const nameInput = await screen.findByPlaceholderText('Habit name');
+    const nameInput = await screen.findByPlaceholderText('Enter habit name');
     fireEvent.change(nameInput, { target: { value: 'Running' } });
     const traitInput = screen.getByPlaceholderText(
       'Good, Bad or your own (optional)'
@@ -136,7 +136,7 @@ describe(AddHabitDialog.name, () => {
 
     for (const [name, value] of [
       ['intent', 'create-habit'],
-      ['name', 'Running'],
+      ['habit-name', 'Running'],
       ['trait', 'Bad'],
       ['color', '#dc2626'],
     ]) {

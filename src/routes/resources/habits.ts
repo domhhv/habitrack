@@ -15,12 +15,16 @@ import {
 
 import type { Route } from './+types/habits';
 
+const NAME_FIELD = 'habit-name';
+
 const addHabit = async (
   supabase: TypedSupabaseClient,
   formData: FormData,
   userId: string
 ) => {
-  assertValidFields(getHabitFieldErrors(formData));
+  const name = getFormText(formData, NAME_FIELD);
+  formData.set(NAME_FIELD, name);
+  assertValidFields(getHabitFieldErrors(formData, NAME_FIELD));
 
   const icon = formData.get('icon');
   const iconPath =
@@ -33,7 +37,7 @@ const addHabit = async (
       color: normalizeHabitColor(getFormText(formData, 'color')),
       description: getFormText(formData, 'description'),
       iconPath,
-      name: getFormText(formData, 'habit-name'),
+      name,
       trait: getFormText(formData, 'trait') || null,
     });
   } catch (error) {

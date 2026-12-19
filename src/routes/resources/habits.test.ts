@@ -27,7 +27,7 @@ describe('habits resource action', () => {
   const iconForm = () => {
     const body = new FormData();
     body.set('intent', 'create-habit');
-    body.set('name', 'Running');
+    body.set('habit-name', 'Running');
     body.set('description', 'Morning runs');
     body.set('trait', ' Good ');
     body.set('color', '16A34A');
@@ -94,23 +94,35 @@ describe('habits resource action', () => {
 
   it('returns field errors for a blank name and a long description', async () => {
     await expect(
-      submitHabit({ description: 'a'.repeat(101), name: '  ' })
+      submitHabit({ description: 'a'.repeat(101), 'habit-name': '  ' })
     ).resolves.toMatchObject({
       init: { status: 400 },
       data: {
         fieldErrors: {
           description: 'Keep it to 100 characters',
-          name: 'Give the habit a name',
+          'habit-name': 'Give the habit a name',
         },
       },
     });
     expect(createHabit).not.toHaveBeenCalled();
   });
 
+  it('returns a field error for a missing or long name', async () => {
+    await expect(submitHabit({})).resolves.toMatchObject({
+      data: { fieldErrors: { 'habit-name': 'Give the habit a name' } },
+    });
+    await expect(
+      submitHabit({ 'habit-name': 'a'.repeat(51) })
+    ).resolves.toMatchObject({
+      data: { fieldErrors: { 'habit-name': 'Keep it to 50 characters' } },
+    });
+    expect(createHabit).not.toHaveBeenCalled();
+  });
+
   it('asks a signed-out visitor to log in', async () => {
-    await expect(submitHabit({ name: 'Running' }, null)).resolves.toMatchObject(
-      { init: { status: 401 } }
-    );
+    await expect(
+      submitHabit({ 'habit-name': 'Running' }, null)
+    ).resolves.toMatchObject({ init: { status: 401 } });
     expect(createHabit).not.toHaveBeenCalled();
   });
 
@@ -124,7 +136,9 @@ describe('habits resource action', () => {
   it('reports the failure without a 4xx so loaders still revalidate', async () => {
     vi.mocked(createHabit).mockRejectedValue(new Error('Duplicate'));
 
-    await expect(submitHabit({ name: 'Running' })).resolves.toMatchObject({
+    await expect(
+      submitHabit({ 'habit-name': 'Running' })
+    ).resolves.toMatchObject({
       error: 'Duplicate',
       ok: false,
     });
